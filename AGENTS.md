@@ -242,7 +242,8 @@ Scripts symlinked to `~/bin/` without file extensions:
 
 ### Property and Mutation Tests
 - `just test-properties` runs Hypothesis properties for the command guard,
-  Johnny.Decimal and skill publication; `just test-install-model` enumerates
+  Johnny.Decimal, skill publication and the Vim Markdown formatter; `just
+  test-install-model` enumerates
   installer starting states. Profiles live in `tests/hypothesis_profiles.py`
   (`HYPOTHESIS_PROFILE=ci|long|stats`, never an example database).
 - `tests/shell_strategies.py` renders shell programs and labels, from their
@@ -270,6 +271,12 @@ Scripts symlinked to `~/bin/` without file extensions:
 - `PLANTED` in `tests/test_install_model.py` holds hand-written regressions
   the mutation operators cannot produce, such as a manifest that omits a
   link; the model must reject each one.
+- The Markdown formatter properties (`tests/test_markdown_reflow_properties.py`)
+  drive an isolated headless Neovim through `tests/markdown_reflow.py` and
+  compare against a greedy-wrap specification and against HTML rendered by
+  markdown-it. `just test-markdown-corpus [BLOG]` asserts `:MarkdownReflow`
+  leaves every post in a blog checkout unchanged; it skips when the checkout
+  is absent.
 - Agent planning files live under `.plans/` (ignored by the `.*` rule).
 
 ## Modifying Configurations

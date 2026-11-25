@@ -113,7 +113,7 @@ test-jd-portable:
     uv run --no-project tests/test_jd_behavior.py -q
 
 # Run property tests (set HYPOTHESIS_PROFILE=long for a deeper run).
-test-properties: test-guard-properties test-jd-properties test-publish-properties
+test-properties: test-guard-properties test-jd-properties test-publish-properties test-markdown-properties
 
 # Run command-guard properties, including the bash and real-Git oracles.
 test-guard-properties:
@@ -126,6 +126,22 @@ test-jd-properties:
 # Run skill-publication properties.
 test-publish-properties:
     uv run --no-project tests/test_publish_jd_properties.py
+
+# Run Vim Markdown formatter properties against an isolated Neovim.
+test-markdown-properties:
+    uv run --no-project tests/test_markdown_reflow_properties.py
+
+# Check that :MarkdownReflow leaves every post in a blog checkout unchanged.
+test-markdown-corpus BLOG="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    blog="{{BLOG}}"
+    blog="${blog:-${HOME}/Projects/agude.github.io}"
+    if [[ ! -d "$blog/_posts" ]]; then
+        echo "test-markdown-corpus: no blog checkout at $blog, skipping"
+        exit 0
+    fi
+    uv run --no-project tests/check_markdown_corpus.py "$blog"
 
 # Run the installer helper tables and state model (BASH_UNDER_TEST selects the Bash).
 test-install-model:

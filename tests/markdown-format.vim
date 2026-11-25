@@ -1,5 +1,8 @@
 set nomodeline
 
+" Wrapping rules are specified in tests/test_markdown_reflow_properties.py.
+" This script covers editor integration and block parsing examples.
+
 " Without the vimrc, normal-mode Q enters Ex mode and the script never ends.
 if maparg('Q', 'n') !=# 'gq'
     call writefile(['Q is not mapped to gq; load the vimrc'], '/dev/stderr', 'a')
@@ -106,49 +109,6 @@ call assert_equal('point', strpart(getline('.'), col('.') - 1, 5), 'Cursor follo
 
 enew!
 setfiletype markdown
-let authored = [repeat('word ', 15) . 'abcde', 'Final sentence.', '', 'Other content.']
-call setline(1, authored)
-normal ggVGQ
-call assert_equal(authored, getline(1, '$'), 'Full reflow keeps established 80-column breaks')
-normal ggQQ
-call assert_equal([trim(repeat('word ', 15)), 'abcde Final sentence.', '', 'Other content.'],
-    \ getline(1, '$'), 'Targeted reflow uses the 78-column margin')
-
-enew!
-setfiletype markdown
-let ragged = ['In 2017, I created some schedules, just to',
-    \ 'have some fun tweaking plots. A few months later, I updated them when Caltrain',
-    \ 'changed its schedule to accommodate the upcoming program.']
-call setline(1, ragged)
-MarkdownReflow
-call assert_equal(['In 2017, I created some schedules, just to have some fun tweaking plots. A few',
-    \ 'months later, I updated them when Caltrain changed its schedule to accommodate',
-    \ 'the upcoming program.'], getline(1, '$'), 'Whole buffer reflows a line shortened by an edit')
-
-enew!
-setfiletype markdown
-setlocal textwidth=40
-let b:markdown_reflow_slack = 0
-let slack = ['A paragraph wrapped one column past the', 'forty column margin.']
-call setline(1, ['A paragraph wrapped one column past the forty', 'column margin.'])
-MarkdownReflow
-call assert_equal(slack, getline(1, '$'), 'Slack follows the buffer setting at any width')
-let b:markdown_reflow_slack = 5
-call setline(1, ['A paragraph wrapped one column past the forty', 'column margin.'])
-MarkdownReflow
-call assert_equal(['A paragraph wrapped one column past the forty', 'column margin.'],
-    \ getline(1, '$'), 'Slack keeps wraps within the tolerance')
-
-enew!
-setfiletype markdown
-setlocal textwidth=40
-call setline(1, 'The network maximizes the function $$\log(D(x))$$ in training.')
-normal ggQQ
-call assert_equal(['The network maximizes the', 'function $$\log(D(x))$$ in training.'],
-    \ getline(1, '$'), 'Inline math carries the previous word instead of overflowing')
-
-enew!
-setfiletype markdown
 setlocal textwidth=18
 execute "normal! iTyping past the margin should wrap.\<Esc>"
 call assert_equal(['Typing past the', 'margin should', 'wrap.'], getline(1, '$'), 'Insert-mode auto-wrap')
@@ -168,38 +128,6 @@ call assert_match('^MyFormatExpr(', &l:formatexpr, 'MiniFate override')
 enew!
 setfiletype markdown
 call assert_equal('markdown_format#Format()', &l:formatexpr, 'MiniFate override stays local')
-
-" Unedited copies of real blog files. The ranges identify their prose paragraphs
-" independently of the formatter, leaving front matter, tags, and definitions in place.
-let s:fixture_dir = expand('<sfile>:p:h') . '/fixtures/markdown-reflow/'
-function! s:CheckFixture(filename, ranges) abort
-    enew!
-    setfiletype liquid.markdown
-    let original = readfile(s:fixture_dir . a:filename)
-    call setline(1, original)
-    normal ggVGQ
-    call assert_equal(original, getline(1, '$'), a:filename . ' keeps the original line breaks')
-
-    let joined = copy(original)
-    for [first, last, prefix] in reverse(copy(a:ranges))
-        let paragraph = remove(joined, first - 1, last - 1)
-        let continuation = map(paragraph[1:], {_, line -> strpart(line, prefix)})
-        call insert(joined, join([paragraph[0]] + continuation, ' '), first - 1)
-    endfor
-    call assert_notequal(original, joined, a:filename . ' fixture actually joins paragraphs')
-    silent %delete _
-    call setline(1, joined)
-    MarkdownReflow
-    call assert_equal(original, getline(1, '$'), a:filename . ' restores the original line breaks')
-endfunction
-
-call s:CheckFixture('2018-03-14-a_career_starts_with_rejection.md',
-    \ [[19, 23, 0], [28, 30, 0], [32, 34, 0], [40, 44, 0], [48, 53, 0], [60, 66, 0]])
-call s:CheckFixture('2025-02-02-how_i_write_with_llms_revised.md',
-    \ [[21, 23, 0], [28, 30, 0], [32, 34, 0], [40, 42, 0], [44, 48, 0],
-    \ [52, 55, 0], [57, 60, 2], [66, 70, 0], [72, 75, 0]])
-call s:CheckFixture('fugitive_telemetry.md',
-    \ [[22, 25, 0], [36, 39, 0], [41, 45, 0], [47, 54, 0], [56, 62, 0]])
 
 if !empty(v:errors)
     call writefile(v:errors, '/dev/stderr', 'a')

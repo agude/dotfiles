@@ -3,7 +3,7 @@ function! markdown_format#Format() abort
     if mode() =~# '^[iR]'
         return 1
     endif
-    call s:Reflow(v:lnum, v:lnum + v:count - 1, {})
+    call s:Reflow(v:lnum, v:lnum + v:count - 1, {}, 0)
     return 0
 endfunction
 
@@ -11,7 +11,7 @@ function! markdown_format#Buffer() abort
     let view = winsaveview()
     try
         if &l:formatexpr ==# 'markdown_format#Format()'
-            call s:Reflow(1, line('$'), view)
+            call s:Reflow(1, line('$'), view, 1)
         else
             keepjumps normal! gggqG
         endif
@@ -20,14 +20,13 @@ function! markdown_format#Buffer() abort
     endtry
 endfunction
 
-function! s:Reflow(first, last, view) abort
+function! s:Reflow(first, last, view, keep_existing) abort
     if !&l:modifiable
         return
     endif
 
     let width = &l:textwidth > 0 ? &l:textwidth : 78
     let lines = getline(1, '$')
-    let whole_buffer = a:first == 1 && a:last >= len(lines)
     let changed = 0
     let skipped = 0
     for paragraph in reverse(s:ProseRanges(lines, a:last - 1, 1))
@@ -41,7 +40,7 @@ function! s:Reflow(first, last, view) abort
         endif
         let wrapped = s:Wrap(words, paragraph.first_prefix, paragraph.next_prefix, width)
         let original = lines[paragraph.start : paragraph.end]
-        if wrapped ==# original || (whole_buffer && s:KeepExisting(paragraph, original, width))
+        if wrapped ==# original || (a:keep_existing && s:KeepExisting(paragraph, words, original, width))
             continue
         endif
         if changed
@@ -61,25 +60,17 @@ function! s:Reflow(first, last, view) abort
     endif
 endfunction
 
-function! s:KeepExisting(paragraph, original, width) abort
-    " Whole-buffer reflow keeps established wraps, including older ones made
-    " at a narrower width or slightly past the margin, but only when every
-    " line is full at the paragraph's own width: the next line's first word
-    " would not have fit on it. A line shortened by an edit is reflowed.
-    let margin = a:width + get(b:, 'markdown_reflow_slack', 2)
-    let widths = map(copy(a:original), {_, line -> strdisplaywidth(line)})
-    if max(widths) > margin
-        return 0
-    endif
-    let own_width = min([max(widths), a:width])
-    for index in range(len(a:original) - 1)
-        let next_word = matchstr(a:paragraph.lines[index + 1], '^\s*\zs\S\+')
-        if !s:StartsBlock(next_word)
-            \ && strdisplaywidth(a:original[index] . ' ' . next_word) <= own_width
-            return 0
+function! s:KeepExisting(paragraph, words, original, width) abort
+    " :MarkdownReflow keeps a paragraph that is already wrapped exactly as
+    " this formatter would wrap it at a slightly wider margin, so established
+    " 79- and 80-column wraps survive. Anything else, including a line
+    " shortened by an edit, is rewrapped at textwidth.
+    for width in range(a:width + 1, a:width + get(b:, 'markdown_reflow_slack', 2))
+        if s:Wrap(a:words, a:paragraph.first_prefix, a:paragraph.next_prefix, width) ==# a:original
+            return 1
         endif
     endfor
-    return 1
+    return 0
 endfunction
 
 function! s:AdjustView(view, paragraph, original, wrapped) abort

@@ -33,7 +33,7 @@ jobs:
       - name: Install system dependencies
         run: |
           timeout 10m sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
-          sudo apt-get install -y bats jq just tree zsh
+          sudo apt-get install -y bats jq just neovim tree zsh
       - name: Install uv
         uses: astral-sh/setup-uv@v9.0.0
         with:
