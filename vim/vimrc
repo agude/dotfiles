@@ -527,7 +527,7 @@ if has('autocmd')
     " From: https://vi.stackexchange.com/questions/77/applying-settings-to-a-directory-tree-only
     augroup minifate
         autocmd!
-        autocmd minifate BufNewFile,BufRead */MiniFate/*.md set formatexpr=MyFormatExpr(v:lnum,v:lnum+v:count-1)
+        autocmd minifate BufNewFile,BufRead */MiniFate/*.md setlocal formatexpr=MyFormatExpr(v:lnum,v:lnum+v:count-1)
     augroup END
 endif
 

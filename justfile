@@ -204,9 +204,10 @@ test-integration:
         [[ -L "$TEST_HOME/.config/systemd/user/kb-sync.timer" ]]
     fi
     if command -v nvim &>/dev/null; then
-        nvim --headless +qall
-    elif command -v vim &>/dev/null; then
-        vim -T dumb -i NONE -c qall! 2>/dev/null
+        nvim --headless -i NONE -S tests/markdown-format.vim
+    elif command -v vim &>/dev/null && [[ $(vim --version) == *+eval* ]]; then
+        # -es skips every initialization not named with -u.
+        vim -T dumb -i NONE -u "$HOME/.vimrc" -N -es -S tests/markdown-format.vim
     fi
     bash -i -c 'source "${HOME}/.bashrc"; exit 0'
     zsh -i -c 'source "${HOME}/.zshrc"; exit 0'

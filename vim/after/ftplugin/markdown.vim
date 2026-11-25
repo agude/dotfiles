@@ -17,5 +17,15 @@ augroup END
 " If the buffer changes filetype, we have to unload the autocmd
 let b:undo_ftplugin = undo_ftplugin#SetUndoFTPlugin("exec 'autocmd! ReplaceMarkdown * <buffer>'")
 
+setlocal textwidth=78
+let b:undo_ftplugin = undo_ftplugin#SetUndoFTPlugin('setlocal textwidth<')
+
+" Use the same formatter for Q and gq in Markdown and liquid.markdown.
+if empty(&l:formatexpr) && empty(&formatprg)
+    setlocal formatexpr=markdown_format#Format()
+    command! -buffer MarkdownReflow call markdown_format#Buffer()
+    let b:undo_ftplugin = undo_ftplugin#SetUndoFTPlugin('setlocal formatexpr< | delcommand -buffer MarkdownReflow')
+endif
+
 " Always start with spellcheck on
 set spell
