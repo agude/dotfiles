@@ -362,7 +362,7 @@ including deleted sources and links disabled by a profile switch.
 Things that look like bugs and are not:
 
 - **The bare `claude` command is pinned to a specific model on purpose.**
-  `opus` / `sonnet` / `fable` aliases exist for overrides.
+  `opus` / `sonnet` / `haiku` aliases exist for overrides.
 - **OpenCode's bash permission is allow-by-default on purpose.** `"*": "allow"`
   with an `ask` tier (rm, chmod, chown, git reset --hard, git clean, gh pr
   merge) and a `deny` tier is deliberate, not an oversight. The previous
