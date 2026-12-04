@@ -10,6 +10,9 @@ files and metadata. It does not standardize installation paths, slash commands,
 environment variables, shell execution, tool APIs, or permission enforcement.
 The shared entrypoint should describe the work without depending on those
 mechanisms. A format-valid skill still needs runtime checks in each target host.
+Before relying on a host's discovery paths, YAML handling, permissions,
+substitutions, or resource loading, read the dated host comparison in
+[research notes](research.md#host-verification-2026-10-14).
 
 ## What to verify
 

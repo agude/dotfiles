@@ -181,9 +181,10 @@ particular model, subagent system, CLI, or evaluation file schema as universal.
 Read [evaluating skills](references/skill-creation-evaluating-skills.md) for
 the comparison protocol and optional fixture examples.
 
-Revise from observed failures, then repeat affected checks. Report the exact
-checks run and their limits. Structural validation proves format properties;
-a small behavioral sample does not prove reliability across hosts or models.
+Revise from observed failures, then repeat affected checks. Report the host,
+the exact checks run, and their limits. Structural validation proves format
+properties; a small behavioral sample does not prove reliability across hosts
+or models.
 If runtime testing is unavailable, say so and provide concrete test cases.
 
 ## Maintain the references
@@ -202,4 +203,5 @@ URLs and fetch time. A failed or empty download leaves existing snapshots
 unchanged. It never refreshes hand-written references. It does not certify
 that downloaded advice is portable; review changed content before adopting it.
 Do not edit the snapshots: the next refresh discards local changes. Put local
-guidance in hand-written references.
+guidance in hand-written references. Adapt their host-specific CLI and
+subagent examples rather than following them as requirements.

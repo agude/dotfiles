@@ -61,5 +61,6 @@ never decides on its own.
 
 ## Protect writes
 
-Record an audit log for each write. Move files by copying, verifying the
-copy, and then removing the source; never overwrite an existing destination.
+Give every write a dry run and an audit log. Move files by copying, verifying
+the copy, and then removing the source; never overwrite an existing
+destination.
