@@ -29,6 +29,29 @@ Do not make offers at the end of the turn.
 Don't rely on provider-specific artifact URLs; for most output I prefer simple
 markdown.
 
+## Finding Files and Facts
+
+Do not search recursively from `~`; searches rooted there time out. When the
+user names a folder colloquially ("docs", "my projects"), ask for the path,
+list known directories with `ls`, or check the knowledge base for its location.
+
+`~/Documents` (Johnny Decimal) holds personal records that the knowledge base
+lacks. When the knowledge base misses a personal fact, search `~/Documents`
+before saying the fact is unavailable, then record what you find.
+
+Do not use built-in agent memory; the knowledge base replaces it.
+
+## Delegation and Model Comparison
+
+When delegating plan pieces to small-model subagents, give each piece a file
+list, named tests, and grep-able acceptance checks. Tell the subagent not to
+commit and to stop and report instead of improvising. For refactors of
+untested code, ask for a differential harness against `HEAD`.
+
+Compare models within the same tier, and treat a benchmark score as a measure
+of the whole setup: model, CLI, effort, prompts, tools, and grading. Compare completed runs, variance, and false-positive
+handling on representative work, not aggregate scores alone.
+
 <!-- kb:begin -->
 The knowledge base holds durable facts from past sessions: systems, domain rules, people, and preferences. Search it before starting a task, and again whenever a task needs a fact it may hold.
 Record a durable fact when you learn it, unless the knowledge base already holds it. Subagents do not record.
