@@ -1,9 +1,9 @@
 ---
 name: project-standards
-description: Creates new repositories from the user's per-language template repos and applies the same conventions by hand where no template exists. Covers the just runner contract, uv-locked tools, CI that calls recipes, pinned actions, pre-commit hooks, and releases. Use when starting a new project, or when choosing or explaining a new project's tooling, CI, hooks, or release flow.
+description: Creates new repositories from the user's per-language template repos and applies the same conventions by hand where no template exists. Covers the just runner contract, uv-locked tools, CI that calls recipes, pinned actions, pre-commit hooks, and releases. Use when starting a new project; when choosing or explaining a project's tooling, CI, hooks, dependency updates, or release flow; or when pinning tools in the user's repos, Dockerfiles, or Ansible roles.
 compatibility: Requires git, uv 0.13 or newer, and just. The templates target GitHub Actions.
 metadata:
-  updated: "2026-10-16"
+  updated: "2026-12-04"
 ---
 
 # Project Standards
@@ -16,6 +16,10 @@ hand.
 | --- | --- | --- |
 | Python | `https://github.com/agude/python-template` | `~/Projects/python-template` |
 | Bash | `https://github.com/agude/bash-template` | `~/Projects/bash-template` |
+
+Each template's `AGENTS.md` and `README.md` are authoritative for its layout,
+recipes, and `init` options. Where this skill and a template disagree, follow
+the template.
 
 ## Create a project
 
@@ -64,7 +68,9 @@ Environment `pypi`. A blank Environment field allows any environment.
 - **uv only.** Every Python tool runs from the project's locked environment.
   A tool that happens to be on one machine's `PATH` fails in a hook or in CI.
   Non-Python projects get their tools from PyPI wrappers, such as
-  `shellcheck-py` and `shfmt-py`, in a uv dev group.
+  `shellcheck-py`, `shfmt-py`, and `actionlint-py`, in a uv dev group.
+  `uv pip install --system` is not a substitute: it diverges from what
+  `just sync` installs, so CI no longer reproduces the local environment.
 - **Locked, with a 7-day delay.** `uv.lock` is committed, and CI installs
   with `uv sync --locked`. `exclude-newer = "7 days"` and a matching 7-day
   Dependabot `cooldown` keep a compromised release out until it has had time
@@ -90,6 +96,26 @@ Environment `pypi`. A blank Environment field allows any environment.
 - **Repository files.** `AGENTS.md` with no `CLAUDE.md` symlink,
   `README.md`, CC0 1.0 in `LICENSE.md`, `.gitignore`, `.gitattributes`, and
   `.github/dependabot.yml`.
+- **Licences.** Every new repository gets CC0, including a successor to an
+  existing project under another licence. Never relicense an existing
+  repository, and never add a licence to a repository that has none.
+
+## Detailed rules
+
+Read the file that matches the task:
+
+- [CI and publishing](references/ci.md): workflow triggers, build and publish
+  jobs, zizmor findings, Python matrices, the `bash:3.2` container job, and
+  the PyPI Trusted Publisher.
+- [Python projects](references/python.md): `uv_build`, supported versions,
+  ruff, mypy, coverage, releases, and hatchling projects.
+- [Runner recipes and hooks](references/runner-and-hooks.md): recipe names,
+  locked runs, the pre-commit hook, `.gitignore` traps, and exceptions.
+- [Dependencies and pins](references/dependencies.md): Dependabot, uv version
+  floors, hand-bumped pins, merging Dependabot batches, and pins in
+  Dockerfiles and Ansible roles.
+- [Building a template repository](references/new-template.md): how `init`
+  must behave, and portable shell gotchas.
 
 ## A language with no template
 
@@ -102,7 +128,8 @@ If more projects in that language are likely, build a template repository
 instead, on the pattern of the existing two: a working project with
 distinctive placeholders, a `scripts/init` marked `export-ignore`, Bats tests
 for `init`, and a Template test workflow that creates and checks a project
-weekly.
+weekly. Read [Building a template repository](references/new-template.md)
+first.
 
 ## Change a template
 
@@ -121,3 +148,5 @@ Projects do not track their template after creation.
 Migrating or updating existing repositories is out of scope for this skill.
 If the user asks for it, treat it as a manual change that uses the template's
 files as the reference. Do not run `scripts/init` over an existing project.
+The references still apply to a targeted change in an existing repository,
+such as a CI fix, a dependency pin, or a release.
