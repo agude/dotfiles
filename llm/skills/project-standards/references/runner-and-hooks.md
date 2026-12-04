@@ -12,7 +12,8 @@ The standard recipes are a floor; a project adds its own beside them.
 | `type-check` | mypy | `check`, CI |
 | `build`, `clean` | where they apply | humans |
 
-The other standard recipes are in `SKILL.md`.
+The other standard recipes are in `SKILL.md`. Run `check` before pushing;
+`release` runs it too.
 
 - `lint` runs `ruff check` and `ruff format --check` together with every other
   read-only check (yamllint, shellcheck, hadolint, actionlint, zizmor). Do not
