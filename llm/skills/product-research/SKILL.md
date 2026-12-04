@@ -13,7 +13,7 @@ fatigue-limited failure mode.
 ## Weigh evidence by what it can observe
 
 Launch reviews and review-site scores measure the product when it is new. A
-reviewer has the unit for a few weeks and cannot observe year-four
+reviewer has the unit for about two weeks and cannot observe year-four
 behavior. Use them for out-of-the-box performance only.
 
 For durability, use two sources with opposite biases:
@@ -69,7 +69,7 @@ Open the product pages before ranking. Do not rank from search snippets.
    Check the manufacturer's catalog, spec sheet, or Q&A for the actual
    attribute, such as material, screen, or approved use.
 4. When a retailer page returns 403 or 503 (common for Home Depot, Lowe's,
-   Ace, and Amazon), say so. Label any specification taken from a search
+   GAF, Ace, and Amazon), say so. Label any specification taken from a search
    result "via search summary" and treat it as unverified.
 5. When a fetch of a script-rendered page returns only the title, use a
    rendering browser instead of reporting the page as empty.
