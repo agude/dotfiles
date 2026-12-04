@@ -41,8 +41,8 @@ use the returned absolute paths.
 
 Use `--porcelain` when consuming paths or checking command results. Plain
 `list` or `tree` output is also suitable for a user-facing overview. Avoid
-broad recursive Glob/Grep searches from the NAS root: they timed out in Windows
-testing. Start with JD `search`, `list`, or `tree -L N`; inspect known files or
+broad recursive Glob/Grep searches from the Documents root, local or NAS: they
+time out. Start with JD `search`, `list`, or `tree -L N`; inspect known files or
 specific directories when more detail is needed.
 
 ## Read for the task

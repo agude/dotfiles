@@ -43,14 +43,16 @@ Do not use built-in agent memory; the knowledge base replaces it.
 
 ## Delegation and Model Comparison
 
-When delegating plan pieces to small-model subagents, give each piece a file
-list, named tests, and grep-able acceptance checks. Tell the subagent not to
-commit and to stop and report instead of improvising. For refactors of
-untested code, ask for a differential harness against `HEAD`.
+When delegating plan pieces to small-model subagents (Haiku), give each piece
+a file list, named tests, and grep-able acceptance checks. Tell the subagent
+not to commit and to stop and report instead of improvising; review and commit
+each piece yourself. For refactors of untested GUI code, ask for a differential
+harness against `HEAD`.
 
-Compare models within the same tier, and treat a benchmark score as a measure
-of the whole setup: model, CLI, effort, prompts, tools, and grading. Compare completed runs, variance, and false-positive
-handling on representative work, not aggregate scores alone.
+Compare models within the same tier (Sol against Sol, Luna against Luna), and
+treat a benchmark score as a measure of the whole setup: model, CLI, effort,
+prompts, tools, and grading. Compare completed runs, variance, and
+false-positive handling on representative work, not aggregate scores alone.
 
 <!-- kb:begin -->
 The knowledge base holds durable facts from past sessions: systems, domain rules, people, and preferences. Search it before starting a task, and again whenever a task needs a fact it may hold.
