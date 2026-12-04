@@ -1,9 +1,10 @@
 # Planning, Critique, and Commit Structure
 
 Read this file when planning multi-step work, critiquing a change or a
-review, or deciding how to split work into commits. The commit message format
-comes from the user's global agent instructions; this file covers what goes
-into each commit.
+review, deciding when and how to split work into commits, or validating a
+dependency or tooling change. The commit message format, including headline
+length, comes from the user's global agent instructions; this file covers
+what goes into each commit.
 
 ## Plan and critique
 
@@ -45,11 +46,18 @@ numbering stays traceable.
 - Put one concern in each commit. Keep a migration, behavior fixes, and new
   tests in separate commits. Land a mechanical migration before the behavior
   changes that build on it. Interleaved edits to one file that cannot be
-  separated after the fact may share a commit; record why.
+  separated after the fact may share a commit;
+  state in the commit body that they should have been separate.
 - Squash self-contradicting commits before merging. A feature added and then
   reverted, or a fix to text that a later commit deletes, does not belong in
   permanent history.
 - Do not make bookkeeping commits, such as checking off plan items. Fold that
   change into the commit that does the work. Keep plan files untracked.
-- Do not impose a character limit on commit headlines in plans or agent
-  instruction files. Headlines are short and imperative, with no fixed limit.
+
+## Validate dependency and tooling changes
+
+After a dependency update or a linter or tooling change, run the lint and
+test commands CI runs plus the project's full relevant test suite. A targeted
+local run is not enough when CI uses a newer formatter or different
+configuration. Reproduce the current CI result before committing, and claim
+in the commit message only the checks that passed.

@@ -93,8 +93,8 @@ the code cannot express clearly.
   modes when they affect maintenance. Document a non-obvious contract at its
   definition site: that a function may throw, live-binding semantics of an
   export, or why a fallback value is exact.
-- Comment a subtle guard. Under `set -euo pipefail`, `grep -c ... || true`
-  exists because `grep -c` exits 1 on zero matches; say so.
+- Comment a subtle guard, such as `|| true` after `grep -c` under
+  `set -euo pipefail`, where `grep -c` exits 1 on zero matches.
 - Do not narrate syntax, restate a well-named expression, or provide a
   language tutorial.
 - Delete commented-out code. Version control preserves it.
@@ -113,18 +113,14 @@ external services, storage, configuration, or failure handling.
   seam for replacement or testing. Import the library in one module and
   re-export what consumers need, so replacing it changes one file.
 - Make failures visible and handle recovery deliberately. Do not silently
-  discard errors. A fire-and-forget handler such as `.catch(() => {})` must
-  at least log the error.
+  discard errors; a fire-and-forget `.catch(() => {})` must at least log. On
+  missing or malformed input, raise instead of resetting state to defaults.
 - Report unsupported input explicitly ("3 files skipped: unsupported
-  format") or raise. Never return an empty result for a case the code does
-  not handle; the caller cannot tell it from "already correct". In review,
-  ask of every early return of an empty collection whether the caller can
-  distinguish it from success.
+  format") or raise. Never return an empty result for an unhandled case; the
+  caller must be able to tell it from "already correct".
 - A tool that regenerates a file another tool also writes must carry over the
-  fields it does not own instead of reseeding them. Before changing such a
-  tool, find every writer of the file and which keys each owns.
-- On missing or malformed input, fail loudly. Do not reset state to empty or
-  default values.
+  fields it does not own. Before changing it, find every writer of the file
+  and the keys each owns.
 - Add logging, metrics, or tracing when the existing observability pattern
   calls for them.
 - Optimize only with evidence of a bottleneck. Preserve readability unless a
@@ -156,11 +152,6 @@ Before completing work, verify that:
 - the commit message claims only behavior the code delivers and checks that
   actually passed.
 
-After a dependency update or a linter or tooling change, run the commands CI
-runs plus the project's full relevant test suite. A targeted local run is not
-enough when CI uses a newer formatter or different configuration. Reproduce
-the current CI result before committing.
-
 Resolve a failed relevant check before reporting completion. Confirm that
 cleanup is complete. Check whether the design can handle a tenfold increase
 in usage; consider data volume, resource use, and failure handling.
@@ -168,4 +159,5 @@ in usage; consider data volume, resource use, and failure handling.
 For writing, reviewing, or fixing tests, use the `testing` skill.
 
 Read [review-workflow.md](references/review-workflow.md) when planning
-multi-step work, critiquing a change or a review, or structuring commits.
+multi-step work, critiquing a change or a review, deciding when and how to
+commit, or validating a dependency or tooling change.

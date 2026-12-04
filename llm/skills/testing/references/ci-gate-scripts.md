@@ -30,8 +30,8 @@ that exits the process itself, instead of raising, is dead code.
 
 ## Wire the tests to the workflow
 
-- Mirror the script layout in the test layout, for example `_tests/bin/` for
-  `_bin/`.
+- Mirror the script layout in the test layout the way other tests mirror the
+  source, for example `_tests/bin/` for `_bin/`.
 - Add a wiring guard test that fails when a gate script has no test file, when
   the workflow never invokes a gate script, or when the workflow names a
   script that does not exist.

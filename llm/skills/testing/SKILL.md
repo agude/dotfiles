@@ -32,7 +32,8 @@ structure, use the `readable-code` skill.
   configurable, compute test inputs from it and exercise both sides of the
   boundary.
 - **Delete tests that only exercise the standard library.** A test that
-  proves a library behaves as documented covers none of the project's code.
+  proves a library behaves as documented, such as `logging.Formatter`
+  emitting ISO timestamps given an ISO `datefmt`, covers no project code.
 - **Do not assert the buggy output.** A test that encodes a wrong expectation
   defends the bug and rejects the fix. When fixing a bug, check whether
   existing tests assert the broken behavior.
@@ -76,47 +77,26 @@ design improves.
 
 Check a structural rule in code review, or with a one-time commit check: put
 the `grep` or `wc` command and its output in the commit message, not in the
-suite. Delete a test that only protects a migration when the migration ends.
-
-Ranking is subjective. Do not assert that a query returns a given order,
-except trivial cases such as an item containing the query word ranking above
-one that does not. Test ranking mechanisms as properties, for example "an
-item's score equals its best component's score", and judge ranking quality
-with evaluation sets.
+suite. Delete a test that only protects a migration, such as a test-import
+allowlist, when the migration ends.
 
 ## Test what CI runs
 
 - Keep end-to-end tests even when they add no measured coverage; they test
-  integration. Do not duplicate end-to-end scenarios as in-process unit tests
-  only to raise coverage. Measure coverage inside the end-to-end
-  subprocesses instead.
+  integration. When in-process unit tests duplicate end-to-end scenarios only
+  to raise coverage, delete the unit copies and measure coverage inside the
+  end-to-end subprocesses instead.
 - Test a CI gate script by running the real script as a subprocess against a
   temporary fixture directory. Do not extract its logic to unit-test it.
   Read [ci-gate-scripts.md](references/ci-gate-scripts.md) when testing CI
   scripts or wiring their tests into CI.
-- Verify documentation commands through the public command, not by parsing
-  source. Check that a source change appears on the next invocation, custom
-  documentation tags survive, identifiers containing shell metacharacters
-  reach the lookup intact, and the command writes no files into published
-  output.
 
-## Graphs and state machines
+## Specific subjects
 
-- Test traversal depth separately from the number of visited nodes. A shared
-  visited set detects cycles, but its size is not path depth. Cover exact
-  depth boundaries, a cycle, and a branching graph whose first sibling is a
-  long dead end. A short dead end can pass while a global visit budget still
-  hides a node one hop away on another branch.
-- Property-test interacting operations against a small reference model when
-  the behavior has a clear correctness rule. Generate operation sequences
-  over a small key pool so operations collide, and compare with the model
-  after each step. Introduce a known fault to confirm the generator and
-  assertions expose it, then revert it. Keep each confirmed fix as a
-  standalone regression test. See
-  [Property Testing with Agent Swarms](https://recursion.wtf/posts/agents-and-property-tests/).
-
-## Test output and tooling
-
-Read [warnings-and-coverage.md](references/warnings-and-coverage.md) when
-third-party warnings flood test output, when changing coverage
-configuration, or when tests write log output mid-run.
+- Read [subjects.md](references/subjects.md) when testing ranking or search
+  order, documentation commands, graph traversal, or a state machine or other
+  interacting operations.
+- Read [warnings-and-coverage.md](references/warnings-and-coverage.md) when
+  third-party warnings flood test output, when changing coverage
+  configuration, when tests write log output mid-run, or when checking log
+  timestamp formats.
