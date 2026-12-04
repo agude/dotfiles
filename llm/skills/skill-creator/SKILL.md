@@ -116,6 +116,8 @@ Use structured stdout when another program consumes it. Add dry-run or
 idempotent behavior when repeated execution could cause damage. Test actual
 behavior, including relevant failures. Read
 [using scripts](references/skill-creation-using-scripts.md) when adding helpers.
+Read [tool design](references/tool-design.md) when designing a tool an agent
+drives or when instructions ask the agent to repeat deterministic steps.
 
 Follow the destination project's tooling conventions. In the dotfiles
 repository (`~/.dotfiles`), standalone Python helpers use PEP 723 dependency
@@ -199,3 +201,5 @@ The updater fetches an explicit set of Agent Skills pages and records source
 URLs and fetch time. A failed or empty download leaves existing snapshots
 unchanged. It never refreshes hand-written references. It does not certify
 that downloaded advice is portable; review changed content before adopting it.
+Do not edit the snapshots: the next refresh discards local changes. Put local
+guidance in hand-written references.

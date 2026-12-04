@@ -40,8 +40,13 @@ these are compatibility warnings rather than shared format rules.
 Unknown fields are not guaranteed to be harmless. Some hosts ignore them;
 others validate, interpret, or preprocess them. Host-specific argument
 substitution and embedded command execution can change even literal examples.
+Substitution applies while the skill loads, including inside code spans, so
+a literal example can alter or remove surrounding instructions.
 Avoid those constructs in shared instructions. Use ordinary fenced commands
 for examples and consult current host documentation before using extensions.
+When a skill must document exact host syntax, put it in a reference file that
+the agent reads separately. Keep executable syntax in the entrypoint only
+where the skill actually needs the host to execute it.
 
 Do not choose a model, force delegation, set invocation policy, or bundle
 host UI metadata as part of generic scaffolding. Preserve intentional existing
