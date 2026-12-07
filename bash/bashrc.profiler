@@ -1,20 +1,43 @@
 # shellcheck shell=bash
-# From: https://gist.github.com/T3sT3ro/72927cac8a3d1f74715748ffd6c56613
-# Based on https://stackoverflow.com/a/20855353/5555799
-# Store this file in ~/.bashrc.profiler and add this alias to your .bashrc:
-#   alias profilebashstartup='exec bash --rcfile ~/.bashrc.profiler'
+# Store this file in ~/.bashrc.profiler and use:
+#   bash --rcfile ~/.bashrc.profiler -i
+# Python supplies subsecond timestamps on both BSD and GNU systems.
 
-TRACEFILE=$(mktemp /tmp/trace.XXX)
-TIMINGFILE=$(mktemp /tmp/timing.XXX)
-STARTTIME=$(date +%s.%N)
-exec 3>&2 2> >( tee $TRACEFILE | sed -u 's/^.*$/now/' | date -f - +%s.%N >$TIMINGFILE)
-set -x
+if command -v python3 >/dev/null 2>&1; then
+    _bash_profiler_dir=$(mktemp -d "${TMPDIR:-/tmp}/bashtracelog.XXXXXX")
+    BASHTRACELOG="$_bash_profiler_dir/trace.log"
+    # Bash 3.2 cannot reliably wait for a process substitution. A named pipe
+    # gives the timestamp reader an ordinary child PID that wait can reap.
+    mkfifo "$_bash_profiler_dir/stderr"
+    python3 -u -c '
+import sys
+import time
 
-source ~/.bashrc
-
-set +x
-exec 2>&3 3>&-
-BASHTRACELOG=$(mktemp /tmp/bashtracelog.XXX)
-paste <(awk "{printf \"%f\t%f\",\$1,\$1-$STARTTIME; \$1=\"\"; print}" $TIMINGFILE) $TRACEFILE > $BASHTRACELOG
-rm $TRACEFILE $TIMINGFILE
-echo "Bash trace log saved to $BASHTRACELOG"
+start = previous = time.monotonic()
+for line in sys.stdin:
+    if line == sys.argv[1] + "\n":
+        break
+    now = time.monotonic()
+    print(f"{now - start:.6f}\t{now - previous:.6f}\t{line}", end="")
+    previous = now
+' "$_bash_profiler_dir" < "$_bash_profiler_dir/stderr" > "$BASHTRACELOG" &
+    _bash_profiler_pid=$!
+    exec 3>&2 2> "$_bash_profiler_dir/stderr"
+    set -x
+    # shellcheck disable=SC1091
+    source "$HOME/.bashrc"
+    set +x
+    # Stop at the end of startup rather than waiting for inherited stderr
+    # descriptors held by background processes launched from .bashrc.
+    printf '\n%s\n' "$_bash_profiler_dir" >&2
+    exec 2>&3 3>&-
+    # Flush the trace before reporting the completed log.
+    wait "$_bash_profiler_pid"
+    rm "$_bash_profiler_dir/stderr"
+    unset _bash_profiler_pid _bash_profiler_dir
+    echo "Bash trace log saved to $BASHTRACELOG"
+else
+    echo "Bash startup profiling requires python3; loading .bashrc without profiling." >&2
+    # shellcheck disable=SC1091
+    source "$HOME/.bashrc"
+fi

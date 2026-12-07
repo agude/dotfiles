@@ -72,7 +72,15 @@ jobs:
           sudo apt-get install -y just neovim zsh
       - name: Install dependencies on macOS
         if: runner.os == 'macOS'
-        run: brew install just neovim
+        run: brew install bats-core just neovim tree
+      - name: Install uv for macOS shell regressions
+        if: runner.os == 'macOS'
+        uses: astral-sh/setup-uv@v9.0.0
+        with:
+          python-version: "3.12"
+      - name: Run shell regressions on macOS system Bash
+        if: runner.os == 'macOS'
+        run: PATH="/usr/bin:/bin:$PATH" just test-shell
       - name: Parse installer with macOS system Bash
         if: runner.os == 'macOS'
         run: /bin/bash ./install.sh --dry-run

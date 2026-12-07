@@ -39,6 +39,26 @@ Pi's local package directory and updates Pi's mutable settings. It currently
 installs `pi-web-access`, which adds web search and page-content tools. Pi
 uses the existing Codex login when available; no API key is stored here.
 
+## macOS
+
+The installer supports macOS system Bash 3.2 and Zsh. Ansible owns Homebrew,
+packages, and the Homebrew `shellenv` block in `~/.zprofile`; this repository
+leaves that file alone. Start a new login shell after provisioning. A Bash
+session or a non-login shell also needs to inherit Homebrew's environment
+when using Homebrew tools.
+
+Use the same `default` or `work` profile on Mac and Linux. The installer
+selects platform-specific paths automatically. Firefox preferences are linked
+into existing `*.default-release` profiles under
+`~/Library/Application Support/Firefox/Profiles`; launch Firefox once before
+installing if you want these preferences deployed.
+
+Installation places the Downloads cleanup plist in `~/Library/LaunchAgents`
+but does not load it. Enabling that job clears Downloads at login.
+Knowledge-base sync currently has Linux systemd units only. Agent binaries,
+editor plugins, and other packages are installed separately from dotfiles.
+The optional Bash startup profiler requires Python 3 and uses no GNU utilities.
+
 ## Structure
 
 - `links.conf` owns simple target-to-source symlinks.
@@ -68,8 +88,9 @@ just check
 ```
 
 This runs all static checks plus the shell and PDF test suites. CI also runs
-the shell suite under Bash 3.2 and performs installation smoke tests on Linux
-and macOS.
+the shell suite under Bash 3.2 on Linux and macOS and performs installation
+smoke tests on both platforms. On macOS, the test dependencies include the
+Homebrew formulae `bats-core`, `shellcheck`, `tree`, and `just`.
 
 Repository implementation rules and portability constraints are documented in
 [AGENTS.md](AGENTS.md).

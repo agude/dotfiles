@@ -11,9 +11,17 @@ if [[ "$PLATFORM" == "mac" ]]; then
     # Single brew --prefix call instead of three (~50-200ms each).
     if type brew &>/dev/null; then
         _brew_prefix="$(brew --prefix)"
-        export OPENBLAS="${_brew_prefix}/opt/openblas"
-        export HDF5_DIR="${_brew_prefix}/opt/hdf5"
-        export LLVM_CONFIG="${_brew_prefix}/opt/llvm/bin/llvm-config"
+        # These are optional dependencies. Preserve explicit machine-local
+        # settings and do not advertise paths for packages that are absent.
+        if [[ -z "${OPENBLAS:-}" && -d "${_brew_prefix}/opt/openblas" ]]; then
+            export OPENBLAS="${_brew_prefix}/opt/openblas"
+        fi
+        if [[ -z "${HDF5_DIR:-}" && -d "${_brew_prefix}/opt/hdf5" ]]; then
+            export HDF5_DIR="${_brew_prefix}/opt/hdf5"
+        fi
+        if [[ -z "${LLVM_CONFIG:-}" && -x "${_brew_prefix}/opt/llvm/bin/llvm-config" ]]; then
+            export LLVM_CONFIG="${_brew_prefix}/opt/llvm/bin/llvm-config"
+        fi
         unset -v _brew_prefix
     fi
 

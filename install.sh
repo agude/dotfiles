@@ -716,10 +716,18 @@ if install_group gui; then
 fi
 
 if install_group gui; then
-    if [[ "${PLATFORM}" == "linux" ]] && command -v firefox &> /dev/null; then
+    # macOS app bundles need not expose a firefox command on PATH. An existing
+    # profile is enough to deploy preferences; never create a browser profile.
+    FF_PROFILES_ROOT=""
+    if [[ "${PLATFORM}" == "mac" ]]; then
+        FF_PROFILES_ROOT="${HOME}/Library/Application Support/Firefox/Profiles"
+    elif [[ "${PLATFORM}" == "linux" ]] && command -v firefox &> /dev/null; then
+        FF_PROFILES_ROOT="${HOME}/.mozilla/firefox"
+    fi
+    if [[ -n "$FF_PROFILES_ROOT" ]]; then
         echo "› Deploying Firefox user.js..."
         FF_PROFILE_FOUND=false
-        for FF_PROFILE_DIR in "${HOME}/.mozilla/firefox/"*.default-release; do
+        for FF_PROFILE_DIR in "${FF_PROFILES_ROOT}/"*.default-release; do
             [[ -d "${FF_PROFILE_DIR}" ]] || continue
             FF_PROFILE_FOUND=true
             link "${FF_PROFILE_DIR}/user.js" "config/firefox/user.js"
@@ -730,6 +738,7 @@ if install_group gui; then
         fi
         unset FF_PROFILE_DIR FF_PROFILE_FOUND
     fi
+    unset FF_PROFILES_ROOT
 fi
 
 if install_group cleanup; then

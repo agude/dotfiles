@@ -48,7 +48,7 @@ for page in "${PAGES[@]}"; do
     if [[ ! -s "${STAGING_DIR}/${filename}" ]] || \
         ! LC_ALL=C grep -q '[^[:space:]]' "${STAGING_DIR}/${filename}" || \
         LC_ALL=C awk 'NF { print; exit }' "${STAGING_DIR}/${filename}" | \
-            grep -qiE '^[[:space:]]*<!doctype html|^[[:space:]]*<html([[:space:]>])'; then
+            grep -iE '^[[:space:]]*<!doctype html|^[[:space:]]*<html([[:space:]>])' >/dev/null; then
         echo "Error: empty or HTML response for ${url}; references are unchanged." >&2
         exit 1
     fi

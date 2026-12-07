@@ -24,6 +24,8 @@ create_jd_tree() {
 
 setup() {
     TEST_TEMP="$(mktemp -d)"
+    # Python returns physical paths; macOS temp directories may start at /var.
+    TEST_TEMP="$(cd "$TEST_TEMP" && pwd -P)"
     export JD_ROOT="$TEST_TEMP/Documents"
     create_jd_tree "$JD_ROOT"
     export JDEX_PATH="$JD_ROOT/00-09 System/00 System/00.00 JDex for System"

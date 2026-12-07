@@ -512,3 +512,50 @@ EOF
     assert_single_result
     [[ "$(readlink "$output")" == "${FIXTURE_REPOSITORY}/../outside-file" ]]
 }
+
+@test "macOS deploys Firefox preferences without a CLI and preserves local backups" {
+    printf 'export PLATFORM=mac\n' > \
+        "${FIXTURE_REPOSITORY}/shared/sharedrc.d/000.set_platform.sh"
+    firefox_profile="${TEST_HOME}/Library/Application Support/Firefox/Profiles/alpha.default-release"
+    launch_agents="${TEST_HOME}/Library/LaunchAgents"
+    plist="${launch_agents}/com.user.empty-downloads.plist"
+    mkdir -p "$firefox_profile" "$launch_agents" "${FIXTURE_REPOSITORY}/config/launchd"
+    cp "${REPOSITORY_ROOT}/config/launchd/com.user.empty-downloads.plist" \
+        "${FIXTURE_REPOSITORY}/config/launchd/com.user.empty-downloads.plist"
+    printf 'local prefs\n' > "${firefox_profile}/user.js"
+    printf 'local agent\n' > "$plist"
+    printf '#!/bin/sh\nexit 0\n' > "${TEST_BIN}/launchctl"
+    chmod +x "${TEST_BIN}/launchctl"
+
+    run_installer --profile deployment --dry-run
+    [[ "$status" -eq 0 ]]
+    [[ ! -L "${firefox_profile}/user.js" ]]
+    [[ ! -L "$plist" ]]
+
+    run_installer --profile deployment
+    [[ "$status" -eq 0 ]]
+    [[ "$(readlink "${firefox_profile}/user.js")" == "${FIXTURE_REPOSITORY}/config/firefox/user.js" ]]
+    [[ -L "$plist" ]]
+    run find "$firefox_profile" -name 'user.js.dotfiles-backup.*'
+    [[ "${#lines[@]}" -eq 1 ]]
+    [[ "$(cat "$output")" == 'local prefs' ]]
+
+    run_installer --profile deployment
+    [[ "$status" -eq 0 ]]
+    run find "$launch_agents" -name '*.dotfiles-backup.*'
+    [[ "${#lines[@]}" -eq 1 ]]
+    [[ "$(cat "$output")" == 'local agent' ]]
+
+    run_installer --profile default
+    [[ "$status" -eq 0 ]]
+    [[ ! -L "${firefox_profile}/user.js" ]]
+    [[ ! -L "$plist" ]]
+}
+
+@test "macOS does not create a Firefox profile before first browser launch" {
+    printf 'export PLATFORM=mac\n' > \
+        "${FIXTURE_REPOSITORY}/shared/sharedrc.d/000.set_platform.sh"
+    run_installer --profile deployment
+    [[ "$status" -eq 0 ]]
+    [[ ! -e "${TEST_HOME}/Library/Application Support/Firefox" ]]
+}
