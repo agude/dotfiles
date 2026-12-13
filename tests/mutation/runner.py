@@ -16,9 +16,10 @@ other exit code is not a kill; it is reported as ``timeout`` or
 ``inconclusive`` and needs a recorded disposition like a survivor. A mutant
 that times out is rerun once with triple the timeout; only a second timeout
 is reported as ``timeout``, and the record keeps the end of its output.
-Every test command runs under ``ulimit -v`` (the target's ``memory_mb``,
-default 1024), so a mutant that allocates without bound fails a test with
-``MemoryError`` instead of exhausting memory until it times out.
+Every test command is capped at the target's ``memory_mb`` (default 1024): on
+Linux with ``ulimit -v``, on macOS by sampling resident memory. A mutant that
+allocates without bound fails a test with ``MemoryError`` on Linux, or is
+killed on macOS, instead of exhausting memory until it times out.
 
 ``--journal`` appends each result as it completes, so an interrupted run can
 resume. A journaled kill or survival is reused only when every run input is
@@ -143,13 +144,36 @@ def clear_caches(root: Path) -> None:
     shutil.rmtree(root / ".hypothesis", ignore_errors=True)
 
 
+MEMORY_SAMPLE_SECONDS = 0.25
+
+
+def group_rss_kib(pgid: int) -> int:
+    """Sum the resident memory, in KiB, of every process in a process group.
+
+    Shared pages count once per process, so the sum overstates usage a little.
+    """
+    listing = subprocess.run(["ps", "-A", "-o", "pgid=", "-o", "rss="],
+                             capture_output=True, text=True, check=False).stdout
+    total = 0
+    for row in listing.splitlines():
+        fields = row.split()
+        if len(fields) == 2 and int(fields[0]) == pgid:
+            total += int(fields[1])
+    return total
+
+
 def run_tests(root: Path, config: dict, timeout: float) -> tuple[str, int | None, str]:
     command = config["test"].replace("{python}", sys.executable)
-    # A mutated loop counter can append to a list forever. Capping the
-    # address space turns that into a prompt MemoryError, which fails a test,
-    # instead of a timeout that first exhausts the machine's memory.
-    memory_kib = int(config.get("memory_mb", 1024)) * 1024
-    command = f"ulimit -v {memory_kib} || exit 125\n{command}"
+    # A mutated loop counter can append to a list forever. A memory cap turns
+    # that into a prompt failure instead of a timeout that first exhausts the
+    # machine's memory. Linux caps address space with ulimit -v. macOS refuses
+    # any address-space limit below the process's current virtual size, which
+    # is hundreds of GiB, so there the process group's resident memory is
+    # sampled instead.
+    memory_mb = int(config.get("memory_mb", 1024))
+    watch_memory = sys.platform == "darwin"
+    if not watch_memory:
+        command = f"ulimit -v {memory_mb * 1024} || exit 125\n{command}"
     # faulthandler dumps the stack of a test still running near the timeout,
     # so a timeout record names the test that hung.
     addopts = os.environ.get("PYTEST_ADDOPTS", "")
@@ -161,14 +185,30 @@ def run_tests(root: Path, config: dict, timeout: float) -> tuple[str, int | None
     process = subprocess.Popen(["bash", "-c", command], cwd=root, env=environment,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                start_new_session=True)
-    try:
-        output, _ = process.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        os.killpg(process.pid, signal.SIGKILL)
-        output, _ = process.communicate()
-        return "timeout", None, output.decode("utf-8", "replace")
+    deadline = time.monotonic() + timeout
+    over_memory = False
+    while True:
+        remaining = max(0.0, deadline - time.monotonic())
+        try:
+            output, _ = process.communicate(
+                timeout=MEMORY_SAMPLE_SECONDS if watch_memory else remaining)
+            break
+        except subprocess.TimeoutExpired:
+            if time.monotonic() >= deadline:
+                os.killpg(process.pid, signal.SIGKILL)
+                output, _ = process.communicate()
+                return "timeout", None, output.decode("utf-8", "replace")
+            if watch_memory and group_rss_kib(process.pid) > memory_mb * 1024:
+                # Counted as a kill, as the MemoryError failure is on Linux.
+                over_memory = True
+                os.killpg(process.pid, signal.SIGKILL)
+                output, _ = process.communicate()
+                break
     code = process.returncode
     text = output.decode("utf-8", "replace")
+    if over_memory:
+        text += f"\n[runner] process group exceeded {memory_mb} MiB resident memory; killed\n"
+        return "killed", code, text
     if code == 0:
         return "survived", code, text
     if code in config.get("kill_codes", [1]):
