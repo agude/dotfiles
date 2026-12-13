@@ -6,9 +6,9 @@
 
 Usage:
     uv run --python 3.12 tests/mutation/runner.py TARGET [TARGET ...]
-    uv run --python 3.12 tests/mutation/runner.py guard --only KEY --verbose
-    uv run --python 3.12 tests/mutation/runner.py guard --report-only
-    uv run --python 3.12 tests/mutation/runner.py guard --journal .plans/guard.jsonl
+    uv run --python 3.12 tests/mutation/runner.py jd --only KEY --verbose
+    uv run --python 3.12 tests/mutation/runner.py jd --report-only
+    uv run --python 3.12 tests/mutation/runner.py jd --journal .plans/jd.jsonl
 
 A mutant is killed only when the target's test command exits with one of its
 ``kill_codes`` (pytest and bats report test failures as 1). A timeout or any
@@ -300,7 +300,7 @@ def gate(results: list[dict], targets: list[str], dispositions: dict) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("targets", nargs="+")
-    # Four workers exhausted memory on the guard target; stay conservative.
+    # Four workers exhausted memory on one large target; stay conservative.
     parser.add_argument("--jobs", type=int, default=min(2, os.cpu_count() or 1))
     parser.add_argument("--only", action="append", default=[],
                         help="run only the mutant with this key (repeatable)")

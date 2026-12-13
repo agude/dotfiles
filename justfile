@@ -93,15 +93,11 @@ lint-python:
     git ls-files -z '*.py' | xargs -0 python3 -c 'import ast, pathlib, sys; [ast.parse(pathlib.Path(path).read_text(), filename=path) for path in sys.argv[1:]]'
 
 # Run every test suite.
-test: test-shell test-python test-publish-jd test-jd-portable test-pdf test-properties test-install-model test-integration
+test: test-shell test-publish-jd test-jd-portable test-pdf test-properties test-install-model test-integration
 
 # Run shell-based regression suites.
 test-shell:
-    bats tests/ llm/claude/hooks.d/tests/ llm/skills/johnny-decimal/tests/ llm/skills/skill-creator/tests/
-
-# Run Python tests for the shared command guard.
-test-python:
-    uv run tests/test_command_guard.py -q
+    bats tests/ llm/skills/johnny-decimal/tests/ llm/skills/skill-creator/tests/
 
 # Verify skill publication and destination protection.
 test-publish-jd:
@@ -113,11 +109,7 @@ test-jd-portable:
     uv run --no-project tests/test_jd_behavior.py -q
 
 # Run property tests (set HYPOTHESIS_PROFILE=long for a deeper run).
-test-properties: test-guard-properties test-jd-properties test-publish-properties
-
-# Run command-guard properties, including the bash and real-Git oracles.
-test-guard-properties:
-    uv run tests/test_command_guard_properties.py -q
+test-properties: test-jd-properties test-publish-properties
 
 # Run Johnny.Decimal path and state-machine properties.
 test-jd-properties:
@@ -136,7 +128,7 @@ test-install-model:
 test-properties-long:
     HYPOTHESIS_PROFILE=long just test-properties
 
-# Mutation-test guard, jd, publish, install or all, gated on recorded dispositions (slow).
+# Mutation-test jd, publish, install or all, gated on recorded dispositions (slow).
 test-mutations TARGET="all":
     uv run --python 3.12 tests/mutation/runner.py {{TARGET}}
 
@@ -182,14 +174,6 @@ test-integration:
     cmp -s "$TEST_HOME/.codex/rules/kb.rules" "$DOTFILES_DIR/llm/codex/rules/kb.rules"
     [[ "$(jq '.hooks | length' "$TEST_HOME/.codex/hooks.json")" -eq 0 ]]
     [[ ! -e "$TEST_HOME/.codex/hooks.d" ]]
-    for hook_event in SessionStart UserPromptSubmit Stop SessionEnd PreToolUse; do
-        for knowledge_hook in "$TEST_HOME/.config/coat-tree/hooks.d/$hook_event"/010.knowledge*; do
-            [[ ! -e "$knowledge_hook" && ! -L "$knowledge_hook" ]]
-        done
-    done
-    [[ -L "$TEST_HOME/.config/coat-tree/hooks.d/PreToolUse/010.git-guard.sh" ]]
-    [[ -L "$TEST_HOME/.config/coat-tree/hooks.d/PreToolUse/030.gh-guard.sh" ]]
-    [[ -L "$TEST_HOME/.config/coat-tree/hooks.d/PreToolUse/040.skill-guard.sh" ]]
     if [[ "$(uname -s)" == "Linux" ]] && command -v systemctl &>/dev/null; then
         [[ -L "$TEST_HOME/.config/systemd/user/kb-sync.service" ]]
         [[ "$(readlink "$TEST_HOME/.config/systemd/user/kb-sync.service")" == "$DOTFILES_DIR/contrib/systemd/kb-sync.service" ]]

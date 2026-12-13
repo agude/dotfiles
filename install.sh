@@ -648,23 +648,6 @@ if install_group llm; then
         link "${PI_EXTENSIONS_DIR}/${ext_name}" "llm/pi/extensions/${ext_name}"
     done
 
-    # Coat tree hooks — guard scripts for Claude Code.
-    # The coat-tree binary is installed separately; hooks go into XDG config.
-    COAT_TREE_CONFIG="${XDG_CONFIG_HOME}/coat-tree/hooks.d"
-    for event_dir in "$DOTFILES_DIR/llm/claude/hooks.d/"*/; do
-        [ -d "$event_dir" ] || continue
-        event_name=$(basename "$event_dir")
-        [ "$event_name" = "tests" ] && continue
-        ensure_real_dir "${COAT_TREE_CONFIG}/${event_name}"
-        for hook_script in "$event_dir"*; do
-            [ -f "$hook_script" ] || continue
-            hook_name=$(basename "$hook_script")
-            link "${COAT_TREE_CONFIG}/${event_name}/${hook_name}" "llm/claude/hooks.d/${event_name}/${hook_name}"
-        done
-    done
-    link "${COAT_TREE_CONFIG}/command_guard.py" \
-        "llm/claude/hooks.d/command_guard.py"
-
     # Johnny Decimal scripts into ~/bin (needs scripts group too).
     if install_group scripts; then
         ensure_real_dir "${HOME}/bin/johnny-decimal"

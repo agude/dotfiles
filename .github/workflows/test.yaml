@@ -39,7 +39,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run tests
-        run: just test-shell test-python test-publish-jd test-jd-portable test-pdf test-properties test-install-model
+        run: just test-shell test-publish-jd test-jd-portable test-pdf test-properties test-install-model
 
   bash-3-2:
     name: Shell Tests on Bash 3.2

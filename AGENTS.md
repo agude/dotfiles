@@ -133,14 +133,6 @@ All LLM configs live under `llm/`:
 - `llm/claude/settings.work.json` — work profile override
 - `llm/claude/statusline-command.sh` — status line script (username, cwd, git
   state, context usage). Wired via `statusLine` key in settings files.
-- `llm/claude/hooks.d/` — coat-tree hooks (one subdirectory per event):
-  - `PreToolUse/010.git-guard.sh` — blocks hook/signing bypass flags,
-    including `core.hooksPath` and every false spelling of
-    `commit.gpgsign`; wrappers such as `env`, `command`, `sudo` and `time`
-    are looked through, and input it cannot follow (a script piped into a
-    shell, `xargs git`) is blocked
-  - `PreToolUse/030.gh-guard.sh` — gates GitHub CLI operations by risk level
-  - `PreToolUse/040.skill-guard.sh` — checks skill-file edits
 - `kb setup` owns the content hook and packaged skills;
   `kb setup --enable-capture` sets the transcript cutoff.
 
@@ -241,14 +233,10 @@ Scripts symlinked to `~/bin/` without file extensions:
   hook is where it actually bites.
 
 ### Property and Mutation Tests
-- `just test-properties` runs Hypothesis properties for the command guard,
-  Johnny.Decimal and skill publication; `just test-install-model` enumerates
+- `just test-properties` runs Hypothesis properties for Johnny.Decimal and
+  skill publication; `just test-install-model` enumerates
   installer starting states. Profiles live in `tests/hypothesis_profiles.py`
   (`HYPOTHESIS_PROFILE=ci|long|stats`, never an example database).
-- `tests/shell_strategies.py` renders shell programs and labels, from their
-  structure, which git and gh commands they run. The guard is checked against
-  those labels; the labels are checked against bash (stub git and gh) and
-  against real Git (a hook and a stub gpg).
 - `just test-mutations TARGET` runs `tests/mutation/runner.py`, a
   repository mutator (mutmut cannot import path-loaded modules). Every
   survivor, timeout or inconclusive mutant needs an entry in
@@ -260,8 +248,8 @@ Scripts symlinked to `~/bin/` without file extensions:
 - `--journal FILE` appends each result as it completes. A rerun reuses
   journaled kills and survivals only when the repository files, target
   configuration, Hypothesis profile and Python version are unchanged; the
-  baseline always runs. `--jobs` defaults to 2 because four workers ran the
-  guard target out of memory. A timeout is rerun once at triple the limit
+  baseline always runs. `--jobs` defaults to 2 because four workers ran out of
+  memory. A timeout is rerun once at triple the limit
   before it counts, and its record keeps the output tail (pytest's
   faulthandler names the hanging test). Each test command runs under
   `ulimit -v` (`memory_mb` in `targets.toml`, default 1024), so a mutant
