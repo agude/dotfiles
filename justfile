@@ -93,7 +93,7 @@ lint-python:
     git ls-files -z '*.py' | xargs -0 python3 -c 'import ast, pathlib, sys; [ast.parse(pathlib.Path(path).read_text(), filename=path) for path in sys.argv[1:]]'
 
 # Run every test suite.
-test: test-shell test-publish-jd test-jd-portable test-pdf test-properties test-install-model test-integration
+test: test-shell test-publish-jd test-jd-portable test-pdf test-properties test-install-model test-mutation-runner test-integration
 
 # Run shell-based regression suites.
 test-shell:
@@ -123,6 +123,10 @@ test-publish-properties:
 test-install-model:
     uv run tests/test_install_helpers.py -q
     uv run tests/test_install_model.py -q
+
+# Verify the mutation runner's memory cap.
+test-mutation-runner:
+    uv run --no-project --python 3.12 tests/test_mutation_runner.py -q
 
 # Run property tests with many more examples.
 test-properties-long:

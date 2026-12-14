@@ -162,6 +162,15 @@ def group_rss_kib(pgid: int) -> int:
     return total
 
 
+def kill_group(process: subprocess.Popen) -> None:
+    """Kill the process group led by process, which may already have exited."""
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        # macOS raises PermissionError when only an unreaped zombie is left.
+        pass
+
+
 def run_tests(root: Path, config: dict, timeout: float) -> tuple[str, int | None, str]:
     command = config["test"].replace("{python}", sys.executable)
     # A mutated loop counter can append to a list forever. A memory cap turns
@@ -195,13 +204,13 @@ def run_tests(root: Path, config: dict, timeout: float) -> tuple[str, int | None
             break
         except subprocess.TimeoutExpired:
             if time.monotonic() >= deadline:
-                os.killpg(process.pid, signal.SIGKILL)
+                kill_group(process)
                 output, _ = process.communicate()
                 return "timeout", None, output.decode("utf-8", "replace")
             if watch_memory and group_rss_kib(process.pid) > memory_mb * 1024:
                 # Counted as a kill, as the MemoryError failure is on Linux.
                 over_memory = True
-                os.killpg(process.pid, signal.SIGKILL)
+                kill_group(process)
                 output, _ = process.communicate()
                 break
     code = process.returncode

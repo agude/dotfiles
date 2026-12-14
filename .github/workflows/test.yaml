@@ -39,7 +39,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run tests
-        run: just test-shell test-publish-jd test-jd-portable test-pdf test-properties test-install-model
+        run: just test-shell test-publish-jd test-jd-portable test-pdf test-properties test-install-model test-mutation-runner
 
   bash-3-2:
     name: Shell Tests on Bash 3.2
@@ -81,6 +81,9 @@ jobs:
       - name: Run shell regressions on macOS system Bash
         if: runner.os == 'macOS'
         run: PATH="/usr/bin:/bin:$PATH" just test-shell
+      - name: Test the mutation runner's memory cap on macOS
+        if: runner.os == 'macOS'
+        run: just test-mutation-runner
       - name: Parse installer with macOS system Bash
         if: runner.os == 'macOS'
         run: /bin/bash ./install.sh --dry-run
