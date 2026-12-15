@@ -24,7 +24,8 @@ sys.dont_write_bytecode = True
 REPOSITORY = Path(__file__).resolve().parents[1]
 BASH = os.environ.get("BASH_UNDER_TEST", "bash")
 HELPERS = ["run", "_normalize_path", "_is_owned_symlink", "_backup_target", "_place_link",
-           "link", "ensure_real_dir", "install_local_config", "install_managed_copy",
+           "link", "ensure_real_dir", "_ensure_real_parent", "_parent_is_link",
+           "install_local_config", "install_managed_copy",
            "install_group", "any_group_enabled", "expand_vars"]
 
 HARNESS = r"""
@@ -168,6 +169,48 @@ def test_install_managed_copy_skips_missing_source(world: Path) -> None:
     assert tree(world) == before
 
 
+def foreign_parent_with_child(world: Path, contents: str) -> tuple[Path, Path]:
+    """A target whose parent links to an external directory holding the child."""
+    external = world / "outside/parent"
+    external.mkdir()
+    (external / "target file").write_text(contents)
+    (external / "keep").write_text("keep\n")
+    parent = world / "home" / "conf dir [x]"
+    parent.symlink_to(external)
+    return parent / "target file", external
+
+
+@pytest.mark.parametrize("contents", ["template\n", "external edits\n"],
+                         ids=["identical", "different"])
+def test_install_managed_copy_replaces_foreign_parent_first(world: Path, contents: str) -> None:
+    target, external = foreign_parent_with_child(world, contents)
+    external_before = tree(external)
+    result = call(world, "install_managed_copy", str(target),
+                  str(world / "dot files [1]/config/template"))
+    assert result.returncode == 0, result.stderr
+    assert tree(external) == external_before
+    parent_backups = backups(target.parent)
+    assert len(parent_backups) == 1
+    assert os.readlink(parent_backups[0]) == str(external)
+    assert not target.parent.is_symlink()
+    assert not target.is_symlink() and target.read_text() == "template\n"
+    assert target.stat().st_mode & 0o777 == 0o644
+    assert sorted(p.name for p in target.parent.iterdir()) == ["target file"]
+
+
+@pytest.mark.parametrize("contents", ["template\n", "external edits\n"],
+                         ids=["identical", "different"])
+def test_install_managed_copy_dry_run_with_foreign_parent(world: Path, contents: str) -> None:
+    target, _ = foreign_parent_with_child(world, contents)
+    before = tree(world)
+    result = call(world, "install_managed_copy", str(target),
+                  str(world / "dot files [1]/config/template"), dry_run=True)
+    assert result.returncode == 0, result.stderr
+    assert tree(world) == before
+    assert "external" not in result.stdout
+    assert str(target) + ".dotfiles-backup." not in result.stdout
+
+
 # --- install_local_config ----------------------------------------------------
 
 LOCAL_CONFIG_RESULT = {
@@ -206,6 +249,21 @@ def test_install_local_config(world: Path, state: str, dry_run: bool) -> None:
     if state == "parent-foreign-link":
         assert len(backups(target.parent)) == 1
         assert (world / "outside/parent").is_dir()
+
+
+def test_install_local_config_replaces_foreign_parent_first(world: Path) -> None:
+    target, external = foreign_parent_with_child(world, "external edits\n")
+    external_before = tree(external)
+    result = call(world, "install_local_config", str(target),
+                  str(world / "dot files [1]/config/template"))
+    assert result.returncode == 0, result.stderr
+    assert tree(external) == external_before
+    parent_backups = backups(target.parent)
+    assert len(parent_backups) == 1
+    assert os.readlink(parent_backups[0]) == str(external)
+    assert not target.parent.is_symlink()
+    assert not target.is_symlink() and target.read_text() == "template\n"
+    assert target.stat().st_mode & 0o777 == 0o600
 
 
 def test_install_local_config_skips_missing_template(world: Path) -> None:

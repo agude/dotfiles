@@ -171,6 +171,25 @@ ensure_real_dir() {
     run mkdir -p "$dir"
 }
 
+# Make the parent of a target a real directory before anything examines the
+# target. Through a linked parent, the "target" is a file in the link's
+# destination, which this installer must neither compare, migrate nor back
+# up. Existing real directories are left alone without a dry-run message.
+# In a dry run a linked parent survives this call; callers detect that with
+# _parent_is_link and treat the target as absent.
+_ensure_real_parent() {
+    local parent
+    parent="$(dirname "$1")"
+    if [[ -d "$parent" && ! -L "$parent" ]]; then
+        return 0
+    fi
+    ensure_real_dir "$parent"
+}
+
+_parent_is_link() {
+    [[ -L "$(dirname "$1")" ]]
+}
+
 # Install a mutable configuration as a local file rather than a repository
 # symlink. Existing real files remain under the application's control.
 install_local_config() {
@@ -180,6 +199,14 @@ install_local_config() {
 
     if [[ ! -f "$source_path" ]]; then
         echo "  -> Warning: config template does not exist, skipping: $source_path" >&2
+        return 0
+    fi
+
+    _ensure_real_parent "$target"
+    if _parent_is_link "$target"; then
+        echo "  -> Installing local config: $source_path -> $target"
+        run cp "$source_path" "$target"
+        run chmod 600 "$target"
         return 0
     fi
 
@@ -210,7 +237,6 @@ install_local_config() {
         return 0
     fi
 
-    ensure_real_dir "$(dirname "$target")"
     echo "  -> Installing local config: $source_path -> $target"
     run cp "$source_path" "$target"
     run chmod 600 "$target"
@@ -228,7 +254,11 @@ install_managed_copy() {
         return 0
     fi
 
-    if [[ -L "$target" ]]; then
+    _ensure_real_parent "$target"
+    if _parent_is_link "$target"; then
+        # Dry run only: the replaced parent would leave no target behind.
+        :
+    elif [[ -L "$target" ]]; then
         if _is_owned_symlink "$target" "$DOTFILES_DIR"; then
             echo "  -> Replacing managed symlink with a copy: $target"
             run rm "$target"
@@ -242,7 +272,6 @@ install_managed_copy() {
         _backup_target "$target"
     fi
 
-    ensure_real_dir "$(dirname "$target")"
     echo "  -> Copying: $source_path -> $target"
     run cp "$source_path" "${target}.dotfiles-tmp.$$"
     run chmod 644 "${target}.dotfiles-tmp.$$"
