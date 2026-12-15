@@ -700,3 +700,28 @@ install_state() {
     [[ "$status" -eq 0 ]] || false
     [[ "$(readlink "${TEST_HOME}/.fixture-link")" == "${FIXTURE_REPOSITORY}/fixture/source" ]] || false
 }
+
+@test "skills reach both hosts and leave both after removal" {
+    mkdir -p "${FIXTURE_REPOSITORY}/llm/skills/new-skill" \
+             "${TEST_HOME}/.claude/skills/local-skill" \
+             "${TEST_HOME}/.agents/skills/local-skill"
+    printf 'skill\n' > "${FIXTURE_REPOSITORY}/llm/skills/new-skill/SKILL.md"
+    printf 'local\n' > "${TEST_HOME}/.claude/skills/local-skill/SKILL.md"
+    printf 'local\n' > "${TEST_HOME}/.agents/skills/local-skill/SKILL.md"
+
+    run_installer --profile codex
+    [[ "$status" -eq 0 ]] || false
+    for host in .claude .agents; do
+        [[ "$(readlink "${TEST_HOME}/${host}/skills/new-skill")" == \
+           "${FIXTURE_REPOSITORY}/llm/skills/new-skill" ]] || false
+    done
+
+    rm -rf "${FIXTURE_REPOSITORY}/llm/skills/new-skill"
+    run_installer
+    [[ "$status" -eq 0 ]] || false
+    for host in .claude .agents; do
+        [[ ! -e "${TEST_HOME}/${host}/skills/new-skill" ]] || false
+        [[ ! -L "${TEST_HOME}/${host}/skills/new-skill" ]] || false
+        [[ "$(cat "${TEST_HOME}/${host}/skills/local-skill/SKILL.md")" == "local" ]] || false
+    done
+}

@@ -281,6 +281,20 @@ install_managed_copy() {
     run mv "${target}.dotfiles-tmp.$$" "$target"
 }
 
+# Link each shared skill directory into a host's skills directory.
+link_skills() {
+    local skills_dir="$1"
+    local skill_dir
+    local skill_name
+
+    ensure_real_dir "$skills_dir"
+    for skill_dir in "${DOTFILES_DIR}/llm/skills/"*/; do
+        [[ -d "$skill_dir" ]] || continue
+        skill_name="$(basename "$skill_dir")"
+        link "${skills_dir}/${skill_name}" "llm/skills/${skill_name}"
+    done
+}
+
 # Reject scripts that would map to the same extensionless command name.
 validate_script_names() {
     local script_file
@@ -679,25 +693,11 @@ if install_group llm; then
         link "${COMMANDS_DIR}/${cmd_name}" "llm/claude/commands/${cmd_name}"
     done
 
-    # Shared Agent Skills (individual symlinks so external skills coexist).
-    SKILLS_DIR="${HOME}/.claude/skills"
-    ensure_real_dir "$SKILLS_DIR"
-    for skill_dir in "$DOTFILES_DIR/llm/skills/"*/; do
-        [ -d "$skill_dir" ] || continue
-        skill_name=$(basename "$skill_dir")
-        link "${SKILLS_DIR}/${skill_name}" "llm/skills/${skill_name}"
-    done
-
-    # Cross-harness skills. Codex, Pi, and OpenCode all discover
-    # ~/.agents/skills natively; Claude Code does not and keeps its own
-    # directory below.
-    AGENTS_SKILLS_DIR="${HOME}/.agents/skills"
-    ensure_real_dir "$AGENTS_SKILLS_DIR"
-    for skill_dir in "$DOTFILES_DIR/llm/skills/"*/; do
-        [ -d "$skill_dir" ] || continue
-        skill_name=$(basename "$skill_dir")
-        link "${AGENTS_SKILLS_DIR}/${skill_name}" "llm/skills/${skill_name}"
-    done
+    # Shared Agent Skills, as individual symlinks so external skills
+    # coexist. Codex, Pi, and OpenCode discover ~/.agents/skills natively;
+    # Claude Code reads only its own directory.
+    link_skills "${HOME}/.claude/skills"
+    link_skills "${HOME}/.agents/skills"
 
     # Codex syntax themes — individual symlinks so Codex-owned files coexist.
     CODEX_THEMES_DIR="${HOME}/.codex/themes"
