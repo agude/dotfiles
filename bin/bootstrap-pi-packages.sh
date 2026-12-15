@@ -3,7 +3,17 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The installed command is a link in ~/bin, so locate the repository through
+# the link chain. readlink -f is missing from older macOS releases.
+script_path="${BASH_SOURCE[0]}"
+while [[ -L "$script_path" ]]; do
+    link_text="$(readlink "$script_path")"
+    case "$link_text" in
+        /*) script_path="$link_text" ;;
+        *) script_path="$(dirname "$script_path")/${link_text}" ;;
+    esac
+done
+SCRIPT_DIR="$(cd "$(dirname "$script_path")" && pwd -P)"
 PACKAGE_MANIFEST="${SCRIPT_DIR}/../llm/pi/packages.conf"
 
 if ! command -v pi >/dev/null 2>&1; then

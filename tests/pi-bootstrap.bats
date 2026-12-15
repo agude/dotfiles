@@ -34,3 +34,30 @@ teardown() {
     [[ "$status" -ne 0 ]] || false
     [[ "$output" == *"Pi is required"* ]] || false
 }
+
+@test "Pi bootstrap finds its manifest through installed links" {
+    script="$(cd "$(dirname "$BOOTSTRAP_SCRIPT")" && pwd)/bootstrap-pi-packages.sh"
+    unrelated="${TEST_ROOT}/unrelated"
+    absolute_bin="${TEST_ROOT}/home/bin"
+    relative_bin="${TEST_ROOT}/relative/bin"
+    mkdir -p "$unrelated" "$absolute_bin" "$relative_bin"
+    ln -s "$script" "${absolute_bin}/bootstrap-pi-packages"
+    # A relative link text resolves against the link's own physical
+    # directory (on macOS, /var is itself a link to /private/var).
+    ln -s "$(python3 -c 'import os, sys; print(os.path.relpath(*sys.argv[1:]))' \
+        "$script" "$(cd "$relative_bin" && pwd -P)")" "${relative_bin}/bootstrap-pi-packages"
+
+    cd "$unrelated"
+    calls=()
+    for entry in "$script" "${absolute_bin}/bootstrap-pi-packages" \
+                 "${relative_bin}/bootstrap-pi-packages"; do
+        rm -f "${CALLS}/pi"
+        run env CALLS="$CALLS" PATH="${TEST_BIN}:/usr/bin:/bin" bash "$entry"
+        [[ "$status" -eq 0 ]] || false
+        calls+=("$(cat "${CALLS}/pi")")
+    done
+
+    [[ -n "${calls[0]}" ]] || false
+    [[ "${calls[1]}" == "${calls[0]}" ]] || false
+    [[ "${calls[2]}" == "${calls[0]}" ]] || false
+}
