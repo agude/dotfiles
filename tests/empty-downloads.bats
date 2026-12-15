@@ -73,6 +73,66 @@ run_cleanup() {
     [[ -f "${actual_downloads}/marker" ]]
 }
 
+# A trailing separator or terminal "/." makes `[[ -L ]]` test the target
+# directory instead of the link itself.
+assert_disguised_link_rejected() {
+    local spelling="$1"
+    local actual_downloads="${TEST_HOME}/ActualDownloads"
+    local test_bin="${TEST_ROOT}/bin"
+    local find_arguments="${TEST_ROOT}/find-arguments"
+    mkdir "$actual_downloads" "$test_bin"
+    printf 'keep\n' > "${actual_downloads}/marker"
+    ln -s "$actual_downloads" "${TEST_HOME}/Downloads"
+    cat > "${test_bin}/find" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$FIND_ARGUMENTS"
+EOF
+    chmod +x "${test_bin}/find"
+
+    run env HOME="$TEST_HOME" \
+        XDG_DOWNLOAD_DIR="${TEST_HOME}/${spelling}" \
+        PATH="${test_bin}:${PATH}" \
+        FIND_ARGUMENTS="$find_arguments" \
+        bash "$EMPTY_DOWNLOADS"
+
+    [[ "$status" -eq 1 ]]
+    [[ ! -e "$find_arguments" ]]
+    [[ "$(cat "${actual_downloads}/marker")" == "keep" ]]
+    [[ ! -e "${actual_downloads}/README_folder_is_cleared_on_login.txt" ]]
+}
+
+@test "cleanup rejects a leaf symlink with a trailing slash" {
+    assert_disguised_link_rejected "Downloads/"
+}
+
+@test "cleanup rejects a leaf symlink with repeated trailing slashes" {
+    assert_disguised_link_rejected "Downloads//"
+}
+
+@test "cleanup rejects a leaf symlink with a terminal dot component" {
+    assert_disguised_link_rejected "Downloads/."
+}
+
+@test "cleanup accepts a real directory with a trailing slash" {
+    downloads="${TEST_HOME}/Downloads"
+    mkdir -p "${downloads}/nested"
+    printf 'temporary\n' > "${downloads}/nested/file"
+
+    run_cleanup "${downloads}/"
+
+    [[ "$status" -eq 0 ]]
+    [[ -d "$downloads" ]]
+    [[ ! -e "${downloads}/nested" ]]
+    [[ -f "${downloads}/README_folder_is_cleared_on_login.txt" ]]
+}
+
+@test "cleanup rejects the filesystem root" {
+    run_cleanup "/"
+
+    [[ "$status" -eq 1 ]]
+    [[ "$output" == *"Unsafe DOWNLOAD_DIR"* ]]
+}
+
 @test "cleanup succeeds when Downloads is absent" {
     run_cleanup "${TEST_HOME}/Downloads"
 

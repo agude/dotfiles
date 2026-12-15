@@ -17,6 +17,25 @@ set -u
 DOWNLOAD_DIR="${XDG_DOWNLOAD_DIR:-${HOME}/Downloads}"
 
 # --- Safety Checks ---
+# Strip trailing separators and terminal "/." components so the leaf test
+# below examines the final name itself. With "Downloads/" or "Downloads/.",
+# `[[ -L ]]` follows a symlinked Downloads and tests its target instead. `..`
+# is left alone: collapsing it textually would be wrong across symlinks, and
+# the physical containment check below covers it.
+while :; do
+    case "$DOWNLOAD_DIR" in
+        */.) DOWNLOAD_DIR="${DOWNLOAD_DIR%/.}" ;;
+        */) DOWNLOAD_DIR="${DOWNLOAD_DIR%/}" ;;
+        *) break ;;
+    esac
+done
+
+# The loop reduces the filesystem root to an empty string.
+if [[ -z "$DOWNLOAD_DIR" ]]; then
+    echo "Error: Unsafe DOWNLOAD_DIR detected: '${XDG_DOWNLOAD_DIR:-}'. Aborting." >&2
+    exit 1
+fi
+
 # Reject a leaf symlink rather than deleting through an indirect target.
 if [[ -L "$DOWNLOAD_DIR" ]]; then
     echo "Error: Unsafe DOWNLOAD_DIR detected: '${DOWNLOAD_DIR}'. Aborting." >&2
