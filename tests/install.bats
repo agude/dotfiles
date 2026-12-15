@@ -633,3 +633,70 @@ install_state() {
     [[ "$status" -ne 0 ]] || false
     [[ "$(install_state)" == "$before" ]] || false
 }
+
+@test "installer links a final row without a terminating newline" {
+    printf '${HOME}/.fixture-link | fixture/source | fixture' > \
+        "${FIXTURE_REPOSITORY}/links.conf"
+
+    run_installer --profile default
+    [[ "$status" -eq 0 ]] || false
+    [[ "$(readlink "${TEST_HOME}/.fixture-link")" == "${FIXTURE_REPOSITORY}/fixture/source" ]] || false
+    first="$(install_state)"
+    [[ "$(cat "${FIXTURE_REPOSITORY}/.link-manifest")" == "${TEST_HOME}/.fixture-link" ]] || false
+
+    run_installer
+    [[ "$status" -eq 0 ]] || false
+    [[ "$(install_state)" == "$first" ]] || false
+
+    # The same row with a newline produces the same manifest and links.
+    printf '\n' >> "${FIXTURE_REPOSITORY}/links.conf"
+    run_installer
+    [[ "$status" -eq 0 ]] || false
+    [[ "$(install_state)" == "$first" ]] || false
+}
+
+@test "installer rejects an incomplete link-map row before linking" {
+    printf '${HOME}/.incomplete-link | fixture/source\n' >> \
+        "${FIXTURE_REPOSITORY}/links.conf"
+    before="$(install_state)"
+
+    run_installer --profile default
+
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"links.conf:5: expected 'target | source | groups'"* ]] || false
+    [[ "$(install_state)" == "$before" ]] || false
+}
+
+@test "installer rejects a row with an empty field before linking" {
+    printf '${HOME}/.empty-source |  | fixture\n' >> \
+        "${FIXTURE_REPOSITORY}/links.conf"
+    before="$(install_state)"
+
+    run_installer --profile default
+
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"links.conf:5: expected 'target | source | groups'"* ]] || false
+    [[ "$(install_state)" == "$before" ]] || false
+}
+
+@test "installer rejects duplicate enabled destinations before linking" {
+    printf '${HOME}/.fixture-link | fixture/missing | fixture\n' >> \
+        "${FIXTURE_REPOSITORY}/links.conf"
+    before="$(install_state)"
+
+    run_installer --profile default
+
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"links.conf:5: duplicate destination ${TEST_HOME}/.fixture-link (also line 1)"* ]] || false
+    [[ "$(install_state)" == "$before" ]] || false
+}
+
+@test "installer allows a duplicate destination when only one row is enabled" {
+    printf '${HOME}/.fixture-link | llm/AGENTS.md | llm\n' >> \
+        "${FIXTURE_REPOSITORY}/links.conf"
+
+    run_installer --profile default
+
+    [[ "$status" -eq 0 ]] || false
+    [[ "$(readlink "${TEST_HOME}/.fixture-link")" == "${FIXTURE_REPOSITORY}/fixture/source" ]] || false
+}

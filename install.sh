@@ -370,6 +370,14 @@ write_state_file() {
     mv "$temporary" "$path"
 }
 
+# Trim leading and trailing whitespace.
+trim() {
+    local s="$1"
+    s="${s#"${s%%[![:space:]]*}"}"
+    s="${s%"${s##*[![:space:]]}"}"
+    printf '%s' "$s"
+}
+
 # ============================================================================
 # Phase 2: Arguments
 # ============================================================================
@@ -504,34 +512,79 @@ done
 [[ $_group_errors -eq 0 ]] || exit 1
 unset _g _vn _known_groups _group_errors
 
-# Validate that every group name used in links.conf is a known group (or "*").
-# Catches typos like "shel" that would silently skip entries.
+# Parse links.conf once. Each enabled row is validated and recorded in the
+# LINK_* arrays (expanded target, repo-relative source, line number); the
+# install phase reads only these arrays. A final row without a newline is
+# still a row. Rows are rejected when they lack exactly three non-empty
+# fields, name an unknown group (catches typos like "shel"), expand to an
+# empty source, or share a destination with an earlier enabled row.
 LINKS_FILE="${DOTFILES_DIR}/links.conf"
+LINK_TARGETS=()
+LINK_SOURCES=()
+LINK_LINES=()
+LINK_KEYS=()
 if [[ -f "$LINKS_FILE" ]]; then
     _known_groups=$KNOWN_GROUPS
-    _group_errors=0
+    _link_errors=0
     _lineno=0
-    while IFS='|' read -r _target _source _groups; do
+    while IFS= read -r _line || [[ -n "$_line" ]]; do
         _lineno=$((_lineno + 1))
-        _target="${_target#"${_target%%[! ]*}"}"
-        _groups="${_groups#"${_groups%%[! ]*}"}"; _groups="${_groups%"${_groups##*[! ]}"}"
-        [[ -z "$_target" || "$_target" == "#"* ]] && continue
-        [[ "$_groups" == "*" ]] && continue
-        for _g in $(echo "$_groups" | tr ',' ' '); do
-            _g="${_g## }"; _g="${_g%% }"
-            [[ -z "$_g" ]] && continue
-            _match=false
-            for _k in $_known_groups; do
-                [[ "$_g" == "$_k" ]] && { _match=true; break; }
+        _trimmed="$(trim "$_line")"
+        [[ -z "$_trimmed" || "$_trimmed" == "#"* ]] && continue
+        _pipes="${_line//[^|]/}"
+        IFS='|' read -r _target _source _groups <<< "$_line"
+        _target="$(trim "$_target")"
+        _source="$(trim "$_source")"
+        _groups="$(trim "${_groups:-}")"
+        if [[ ${#_pipes} -ne 2 || -z "$_target" || -z "$_source" || -z "$_groups" ]]; then
+            echo "Error: links.conf:${_lineno}: expected 'target | source | groups'" >&2
+            _link_errors=1
+            continue
+        fi
+        if [[ "$_groups" != "*" ]]; then
+            _row_valid=true
+            for _g in $(echo "$_groups" | tr ',' ' '); do
+                _match=false
+                for _k in $_known_groups; do
+                    [[ "$_g" == "$_k" ]] && { _match=true; break; }
+                done
+                if ! $_match; then
+                    echo "Error: links.conf:${_lineno}: unknown group '${_g}' (known: ${_known_groups//$'\n'/, })" >&2
+                    _link_errors=1
+                    _row_valid=false
+                fi
             done
-            if ! $_match; then
-                echo "Error: links.conf:${_lineno}: unknown group '${_g}' (known: ${_known_groups//$'\n'/, })" >&2
-                _group_errors=1
-            fi
-        done
+            $_row_valid || continue
+        fi
+        any_group_enabled "$_groups" || continue
+        _target="$(expand_vars "$_target")"
+        _source="$(expand_vars "$_source")"
+        if [[ -z "$_source" ]]; then
+            echo "Error: links.conf:${_lineno}: source expands to an empty path" >&2
+            _link_errors=1
+            continue
+        fi
+        _key="$(_normalize_path "$_target")"
+        _duplicate=false
+        if [[ ${#LINK_KEYS[@]} -gt 0 ]]; then
+            for _i in "${!LINK_KEYS[@]}"; do
+                if [[ "${LINK_KEYS[$_i]}" == "$_key" ]]; then
+                    echo "Error: links.conf:${_lineno}: duplicate destination ${_target} (also line ${LINK_LINES[$_i]})" >&2
+                    _link_errors=1
+                    _duplicate=true
+                    break
+                fi
+            done
+        fi
+        $_duplicate && continue
+        LINK_TARGETS+=("$_target")
+        LINK_SOURCES+=("$_source")
+        LINK_LINES+=("$_lineno")
+        LINK_KEYS+=("$_key")
     done < "$LINKS_FILE"
-    [[ $_group_errors -eq 0 ]] || exit 1
-    unset _target _source _groups _g _k _match _lineno _known_groups _group_errors
+    [[ $_link_errors -eq 0 ]] || exit 1
+    unset _line _trimmed _pipes _target _source _groups _g _k _match _row_valid \
+          _key _duplicate _i _lineno _known_groups _link_errors
 fi
 
 # --show: print profile state and exit.
@@ -562,31 +615,25 @@ fi
 # --- 4a. Declarative links from links.conf ---
 
 echo "› Processing link map..."
-while IFS='|' read -r target source groups; do
-    # Trim leading and trailing whitespace from each field.
-    target="${target#"${target%%[! ]*}"}"; target="${target%"${target##*[! ]}"}"
-    source="${source#"${source%%[! ]*}"}"; source="${source%"${source##*[! ]}"}"
-    groups="${groups#"${groups%%[! ]*}"}"; groups="${groups%"${groups##*[! ]}"}"
-    # Skip comments and blank lines.
-    [[ -z "$target" || "$target" == "#"* ]] && continue
-    # Skip if none of the listed groups are enabled.
-    any_group_enabled "$groups" || continue
-    # Expand known variables (HOME, XDG_CONFIG_HOME, profile path vars).
-    target="$(expand_vars "$target")"
-    source="$(expand_vars "$source")"
-    # A row with an absent source is skipped before its parent is touched;
-    # otherwise a linked parent would be moved aside for nothing.
-    if [[ -n "$source" && ! -e "${DOTFILES_DIR}/${source}" ]]; then
-        echo "  -> Warning: source does not exist, skipping: ${DOTFILES_DIR}/${source}" >&2
-        continue
-    fi
-    # Ensure parent directory exists as a real directory (not a symlink).
-    # The guard inside skips a parent that is already a real directory
-    # (avoids calling ensure_real_dir on $HOME, which would destroy a
-    # symlinked home).
-    _ensure_real_parent "$target"
-    link "$target" "$source"
-done < "$LINKS_FILE"
+if [[ ${#LINK_TARGETS[@]} -gt 0 ]]; then
+    for _i in "${!LINK_TARGETS[@]}"; do
+        target="${LINK_TARGETS[$_i]}"
+        source="${LINK_SOURCES[$_i]}"
+        # A row with an absent source is skipped before its parent is
+        # touched; otherwise a linked parent would be moved aside for nothing.
+        if [[ ! -e "${DOTFILES_DIR}/${source}" ]]; then
+            echo "  -> Warning: source does not exist, skipping: ${DOTFILES_DIR}/${source}" >&2
+            continue
+        fi
+        # Ensure parent directory exists as a real directory (not a symlink).
+        # The guard inside skips a parent that is already a real directory
+        # (avoids calling ensure_real_dir on $HOME, which would destroy a
+        # symlinked home).
+        _ensure_real_parent "$target"
+        link "$target" "$source"
+    done
+    unset _i
+fi
 
 # --- 4b. Procedural installs (glob loops, runtime setup) ---
 
