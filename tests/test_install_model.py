@@ -225,6 +225,10 @@ def check_links(world: World, before: dict, after: dict, enabled: bool) -> None:
             assert after.get(str(path)) == ("link", str(world.repository / source)), path
             assert not path.parent.is_symlink(), path
         if not present:
+            # Each case owns its parent, so a skipped row must leave the parent
+            # itself alone. Comparing only the child misses a parent link that
+            # was moved aside: the child is absent through either parent.
+            assert after.get(str(path.parent)) == before.get(str(path.parent)), path.parent
             if before.get(str(path)) is None or not (
                     before[str(path)][0] == "link" and world.is_owned(before[str(path)][1])):
                 assert after.get(str(path)) == before.get(str(path)), path
@@ -330,6 +334,39 @@ def run_transition(world: World, transition: str, mode: str) -> None:
             assert word not in result.stdout
     if transition == "enable":
         check_links(world, before, after, enabled=True)
+
+
+def test_source_removed_after_install_is_cleaned_without_touching_parent(
+        tmp_path: Path) -> None:
+    world = World(tmp_path)
+    world.write_link_map(world.rows)
+    world.run("--profile", "default")
+    removed = [(target, source) for target, source, _ in world.rows
+               if (world.repository / source).exists()
+               and target.split("/")[1].startswith("model parent-")]
+    assert removed
+    for _, source in removed:
+        (world.repository / source).unlink()
+
+    before = snapshot(world.home, world.outside)
+    repository_before = repository_state(world)
+    result = world.run("--dry-run")
+    assert snapshot(world.home, world.outside) == before
+    assert repository_state(world) == repository_before
+
+    result = world.run()
+    after = snapshot(world.home, world.outside)
+    assert "Backing up" not in result.stdout
+    for target, _ in removed:
+        path = Path(target.replace("${HOME}", str(world.home)))
+        assert str(path) not in after
+        assert after[str(path.parent)] == before[str(path.parent)] == ("dir",)
+        assert str(path) not in world.manifest()
+    assert not [path for path in after if ".dotfiles-backup." in path and path not in before]
+
+    again = world.run()
+    assert snapshot(world.home, world.outside) == after
+    assert "Backing up" not in again.stdout and "Linking" not in again.stdout
 
 
 def test_first_run_dry_run_changes_nothing(tmp_path: Path) -> None:

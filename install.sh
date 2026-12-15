@@ -577,11 +577,17 @@ while IFS='|' read -r target source groups; do
     # Expand known variables (HOME, XDG_CONFIG_HOME, profile path vars).
     target="$(expand_vars "$target")"
     source="$(expand_vars "$source")"
+    # A row with an absent source is skipped before its parent is touched;
+    # otherwise a linked parent would be moved aside for nothing.
+    if [[ -n "$source" && ! -e "${DOTFILES_DIR}/${source}" ]]; then
+        echo "  -> Warning: source does not exist, skipping: ${DOTFILES_DIR}/${source}" >&2
+        continue
+    fi
     # Ensure parent directory exists as a real directory (not a symlink).
-    # Guard: skip if the parent already exists as a real directory (avoids
-    # calling ensure_real_dir on $HOME, which would destroy a symlinked home).
-    _parent="$(dirname "$target")"
-    [[ -d "$_parent" && ! -L "$_parent" ]] || ensure_real_dir "$_parent"
+    # The guard inside skips a parent that is already a real directory
+    # (avoids calling ensure_real_dir on $HOME, which would destroy a
+    # symlinked home).
+    _ensure_real_parent "$target"
     link "$target" "$source"
 done < "$LINKS_FILE"
 
