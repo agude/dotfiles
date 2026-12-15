@@ -71,7 +71,7 @@ if command -v codex >/dev/null 2>&1; then
     alias luna='codex --model gpt-6-luna -c model_reasoning_effort=xhigh'
     alias sol='codex --model gpt-6.1-sol -c model_reasoning_effort=medium'
     alias sol6='codex --model gpt-6-sol -c model_reasoning_effort=medium'
-    alias astra='codex --model gpt-6-astra -c model_reasoning_effort=low'
+    alias astra='codex --model gpt-6.3-astra -c model_reasoning_effort=low'
     alias luna5.6='codex --model gpt-5.6-luna -c model_reasoning_effort=xhigh'
     alias sol5.6='codex --model gpt-5.6-sol -c model_reasoning_effort=medium'
     alias astra5.6='codex --model gpt-5.6-astra -c model_reasoning_effort=low'
