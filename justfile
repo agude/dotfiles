@@ -8,9 +8,17 @@ default:
 install *ARGS:
     ./install.sh {{ARGS}}
 
-# Install dotfiles and synchronize editor plugins.
+# Install dotfiles and synchronize editor plugins. Inspection flags (--dry-run,
+# --show, --help) only run the installer.
 bootstrap *ARGS:
+    #!/usr/bin/env bash
+    set -euo pipefail
     ./install.sh {{ARGS}}
+    for argument in {{ARGS}}; do
+        case "$argument" in
+            --dry-run|--show|--help|-h) exit 0 ;;
+        esac
+    done
     ./bin/bootstrap-vim-plugins.sh
 
 # Install the pinned, network-dependent Pi packages.
