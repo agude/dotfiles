@@ -53,64 +53,66 @@ def validate_destination(destination):
     return previous
 
 
-def publish_target(source, documents, target_name, dry_run):
-    """Publish one target; publish() has resolved documents and holds the lock."""
-    agents = documents / target_name
-    destination = agents / 'skills/johnny-decimal'
+def build_snapshot(source, snapshot):
+    """Copy the deployable resources once; every target publishes this copy."""
     if not (source / 'SKILL.md').is_file():
         raise ValueError(f'Skill source missing: {source}')
+    snapshot.mkdir()
+    for name in RESOURCES:
+        item = source / name
+        if item.is_symlink():
+            raise ValueError(f'Symlinks are not supported: {item}')
+        if item.is_dir():
+            fingerprint(item)
+            shutil.copytree(item, snapshot / name)
+        elif item.is_file():
+            shutil.copy(item, snapshot / name)
+    current = fingerprint(snapshot)
+    (snapshot / MANIFEST).write_text(json.dumps(current, indent=2) + '\n', encoding='utf-8')
+    return current
 
-    with tempfile.TemporaryDirectory(prefix='publish-jd-') as temporary:
-        snapshot = Path(temporary) / 'johnny-decimal'
-        snapshot.mkdir()
-        for name in RESOURCES:
-            item = source / name
-            if item.is_symlink():
-                raise ValueError(f'Symlinks are not supported: {item}')
-            if item.is_dir():
-                fingerprint(item)
-                shutil.copytree(item, snapshot / name)
-            elif item.is_file():
-                shutil.copy(item, snapshot / name)
-        current = fingerprint(snapshot)
-        # Never follow a skill link back into dotfiles or another installation.
-        previous = validate_destination(destination)
-        if previous == current:
-            print(f'Already up to date: {destination}')
-            return
-        for name in sorted(current.keys() | (previous or {}).keys()):
-            if current.get(name) != (previous or {}).get(name):
-                action = 'Delete' if name not in current else 'Copy'
-                print(f'{action}: {name}')
-        if dry_run:
-            print(f'Dry run: {destination}')
-            return
-        (snapshot / MANIFEST).write_text(json.dumps(current, indent=2) + '\n', encoding='utf-8')
-        # Stage on the destination filesystem before replacing the live copy.
-        with tempfile.TemporaryDirectory(prefix='.publish-jd-', dir=agents) as staging:
-            staged = Path(staging) / 'johnny-decimal'
-            shutil.copytree(snapshot, staged, copy_function=shutil.copy)
-            if fingerprint(staged) != current:
-                raise ValueError('Staged copy failed verification')
-            if validate_destination(destination) != previous:
-                raise ValueError('Destination changed during publication; retry')
-            destination.parent.mkdir(exist_ok=True)
-            backup = None
-            if destination.exists():
-                backup_root = agents / 'skill-backups'
-                if backup_root.is_symlink():
-                    raise ValueError(f'Refusing symlink backup directory: {backup_root}')
-                backup_root.mkdir(exist_ok=True)
-                backup = backup_root / f'johnny-decimal-{uuid.uuid4().hex}'
-                destination.rename(backup)
-            try:
-                staged.rename(destination)
-            except OSError:
-                if backup is not None:
-                    backup.rename(destination)
-                raise
+
+def publish_target(snapshot, current, documents, target_name, dry_run):
+    """Publish one target; publish() built the snapshot and holds the lock."""
+    agents = documents / target_name
+    destination = agents / 'skills/johnny-decimal'
+    # Never follow a skill link back into dotfiles or another installation.
+    previous = validate_destination(destination)
+    if previous == current:
+        print(f'Already up to date: {destination}')
+        return
+    for name in sorted(current.keys() | (previous or {}).keys()):
+        if current.get(name) != (previous or {}).get(name):
+            action = 'Delete' if name not in current else 'Copy'
+            print(f'{action}: {name}')
+    if dry_run:
+        print(f'Dry run: {destination}')
+        return
+    # Stage on the destination filesystem before replacing the live copy.
+    with tempfile.TemporaryDirectory(prefix='.publish-jd-', dir=agents) as staging:
+        staged = Path(staging) / 'johnny-decimal'
+        shutil.copytree(snapshot, staged, copy_function=shutil.copy)
+        if fingerprint(staged) != current:
+            raise ValueError('Staged copy failed verification')
+        if validate_destination(destination) != previous:
+            raise ValueError('Destination changed during publication; retry')
+        destination.parent.mkdir(exist_ok=True)
+        backup = None
+        if destination.exists():
+            backup_root = agents / 'skill-backups'
+            if backup_root.is_symlink():
+                raise ValueError(f'Refusing symlink backup directory: {backup_root}')
+            backup_root.mkdir(exist_ok=True)
+            backup = backup_root / f'johnny-decimal-{uuid.uuid4().hex}'
+            destination.rename(backup)
+        try:
+            staged.rename(destination)
+        except OSError:
             if backup is not None:
-                print(f'Previous version: {backup}')
+                backup.rename(destination)
+            raise
+        if backup is not None:
+            print(f'Previous version: {backup}')
     print(f'Published: {destination}')
 
 
@@ -139,8 +141,13 @@ def publish(source, documents, dry_run=False):
                 agents = documents / name
                 agents.mkdir(exist_ok=True)
                 locks.append(acquire_lock(agents))
-        for name in TARGETS:
-            publish_target(source, documents, name, dry_run)
+        # One snapshot for every target: a source edited mid-run cannot
+        # produce two different successful deployments.
+        with tempfile.TemporaryDirectory(prefix='publish-jd-') as temporary:
+            snapshot = Path(temporary) / 'johnny-decimal'
+            current = build_snapshot(source, snapshot)
+            for name in TARGETS:
+                publish_target(snapshot, current, documents, name, dry_run)
     finally:
         for lock in reversed(locks):
             lock.rmdir()

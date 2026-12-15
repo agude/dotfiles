@@ -275,6 +275,25 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(instructions.read_text(), 'User instructions')
         self.assertEqual(settings.read_text(), '{}')
 
+    def test_source_edit_between_targets_publishes_one_snapshot(self):
+        original = module.publish_target
+        calls = []
+
+        def edit_after_first(*args, **kwargs):
+            result = original(*args, **kwargs)
+            calls.append(args)
+            if len(calls) == 1:
+                (self.source / 'SKILL.md').write_text('edited mid-run')
+            return result
+
+        with patch.object(module, 'publish_target', edit_after_first):
+            self.publish_output()
+        self.assertEqual(len(calls), 2)
+        self.assertEqual((self.destination / 'SKILL.md').read_text(), 'version one')
+        self.assertEqual((self.claude_destination / 'SKILL.md').read_text(), 'version one')
+        self.assertEqual(module.fingerprint(self.destination),
+                         module.fingerprint(self.claude_destination))
+
     def leftovers(self):
         return sorted(path.name for path in self.documents.iterdir()
                       if path.name not in {'.agents', '.claude', 'AGENTS.md'})
