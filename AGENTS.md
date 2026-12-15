@@ -263,6 +263,9 @@ Scripts symlinked to `~/bin/` without file extensions:
   that grows a list forever dies with `MemoryError` on Linux, or is killed
   on macOS, and counts as a kill instead of exhausting the machine during
   its timeout.
+- Sourcing `install.sh` defines its Phase 1 helpers and returns before
+  installing; `tests/test_install_helpers.py` sources it and calls helpers
+  directly.
 - `PLANTED` in `tests/test_install_model.py` holds hand-written regressions
   the mutation operators cannot produce, such as a manifest that omits a
   link; the model must reject each one.

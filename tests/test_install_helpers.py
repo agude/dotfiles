@@ -4,8 +4,9 @@
 # ///
 """Function-level state tables for install.sh helpers.
 
-The helpers are extracted from install.sh with sed and called directly, so
-every starting state of a target can be checked without a full install.
+The harness sources install.sh, which defines its helpers and returns
+before installing, and calls each helper directly, so every starting state
+of a target can be checked without a full install.
 Paths contain spaces and glob characters to expose unquoted expansions.
 BASH_UNDER_TEST selects the Bash.
 """
@@ -23,18 +24,14 @@ sys.dont_write_bytecode = True
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 BASH = os.environ.get("BASH_UNDER_TEST", "bash")
-HELPERS = ["run", "_normalize_path", "_is_owned_symlink", "_backup_target", "_place_link",
-           "link", "ensure_real_dir", "_ensure_real_parent", "_parent_is_link",
-           "install_local_config", "install_managed_copy",
-           "install_group", "any_group_enabled", "expand_vars"]
-
 HARNESS = r"""
 set -eu
 # A permissive umask makes the helpers' own chmod calls observable.
 umask 022
+# Sourcing defines the helpers and returns before the install phases.
+source "$INSTALL_SH"
 DRY_RUN="$1"; DOTFILES_DIR="$2"; shift 2
 MANAGED_LINKS=()
-eval "$(sed -n "$SED_SCRIPT" "$INSTALL_SH")"
 # Keep install.sh's errexit semantics: a failing command ends the run.
 trap 'printf "%s\n" ${MANAGED_LINKS[@]+"${MANAGED_LINKS[@]}"} > "$MANIFEST_OUT"' EXIT
 "$@"
@@ -42,9 +39,7 @@ trap 'printf "%s\n" ${MANAGED_LINKS[@]+"${MANAGED_LINKS[@]}"} > "$MANIFEST_OUT"'
 
 
 def call(root: Path, *command: str, dry_run: bool = False, environment=None):
-    sed = ";".join(f"/^{name}() {{/,/^}}/p" for name in HELPERS)
-    env = {"PATH": os.environ["PATH"], "SED_SCRIPT": sed,
-           "INSTALL_SH": str(REPOSITORY / "install.sh"),
+    env = {"PATH": os.environ["PATH"], "INSTALL_SH": str(REPOSITORY / "install.sh"),
            "MANIFEST_OUT": str(root / "manifest.out"), "HOME": str(root / "home")}
     env.update(environment or {})
     repository = root / "dot files [1]"

@@ -3,7 +3,7 @@
 #
 # Dotfiles Installation Script
 #
-# Phases:
+# Phases (sourcing the file defines the Phase 1 helpers and stops):
 #   1. Helpers     — utility functions (link, ensure_real_dir, etc.)
 #   2. Arguments   — parse --profile / --help
 #   3. Validate    — resolve the profile in memory, then validate it, its
@@ -377,6 +377,11 @@ trim() {
     s="${s%"${s##*[![:space:]]}"}"
     printf '%s' "$s"
 }
+
+# Tests source this file for the helpers above; stop before installing.
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
+    return 0
+fi
 
 # ============================================================================
 # Phase 2: Arguments

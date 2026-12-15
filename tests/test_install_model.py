@@ -380,21 +380,23 @@ def test_first_run_dry_run_changes_nothing(tmp_path: Path) -> None:
 
 
 def test_expand_vars_resolves_every_real_target(tmp_path: Path) -> None:
-    home = tmp_path / "home"
-    script = f"""
+    home = tmp_path / "home dir [3]"
+    script = r"""
 set -eu
-HOME={home}
-XDG_CONFIG_HOME={home}/.config
-source {REPOSITORY}/profiles/default.sh
-eval "$(sed -n '/^expand_vars() {{/,/^}}/p' {REPOSITORY}/install.sh)"
-while IFS='|' read -r target source groups; do
-    target="${{target#"${{target%%[! ]*}}"}}"; target="${{target%"${{target##*[! ]}}"}}"
+HOME="$1"
+XDG_CONFIG_HOME="$1/.config"
+source "$2/profiles/default.sh"
+source "$2/install.sh"
+while IFS= read -r line || [[ -n "$line" ]]; do
+    IFS='|' read -r target _ <<< "$line"
+    target="$(trim "$target")"
     [[ -z "$target" || "$target" == "#"* ]] && continue
-    expand_vars "$target"; echo
-done < {REPOSITORY}/links.conf
+    printf '%s\n' "$(expand_vars "$target")"
+done < "$2/links.conf"
 """
-    output = subprocess.run([BASH, "-c", script], capture_output=True, text=True, check=True)
-    targets = output.stdout.split()
+    output = subprocess.run([BASH, "-c", script, "harness", str(home), str(REPOSITORY)],
+                            capture_output=True, text=True, check=True)
+    targets = output.stdout.splitlines()
     assert targets
     for target in targets:
         assert "$" not in target, target
