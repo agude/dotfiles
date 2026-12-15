@@ -336,8 +336,7 @@ EOF
     [[ "$status" -eq 0 ]] || false
     [[ -f "$local_config" ]] || false
     [[ ! -L "$local_config" ]] || false
-    grep -Fxq '  "version": 1,' "$local_config"
-    grep -Fq '"root": "${XDG_DOCUMENTS_DIR}"' "$local_config"
+    cmp -s "${FIXTURE_REPOSITORY}/llm/johnnydecimal/config.json" "$local_config"
 }
 
 @test "installer preserves existing local Codex state" {
@@ -468,14 +467,10 @@ EOF
     [[ "$status" -eq 0 ]] || false
     [[ -f "$settings" ]] || false
     [[ ! -L "$settings" ]] || false
-    grep -Fq '"defaultProvider": "openai-codex"' "$settings"
-    grep -Fq '"defaultModel": "gpt-6-luna"' "$settings"
-    grep -Fq '"defaultThinkingLevel": "xhigh"' "$settings"
+    cmp -s "${FIXTURE_REPOSITORY}/llm/pi/settings.json" "$settings"
     [[ -f "$models" ]] || false
-    for model in gpt-6-astra gpt-6.1-sol gpt-6-sol gpt-6-luna; do
-        grep -Fq "\"$model\"" "$models"
-    done
-    [[ "$(grep -Fc '"contextWindow": 872000' "$models")" -eq 4 ]] || false
+    [[ ! -L "$models" ]] || false
+    cmp -s "${FIXTURE_REPOSITORY}/llm/pi/models.json" "$models"
     [[ -L "$footer" ]] || false
     [[ "$(readlink "$footer")" == "${FIXTURE_REPOSITORY}/llm/pi/extensions/status-footer.ts" ]] || false
 }
