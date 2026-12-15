@@ -151,8 +151,42 @@ def publish(source, documents, dry_run=False):
     if template.is_file() and not os.path.lexists(destination):
         print(f'Seed: {destination}')
         if not dry_run:
-            with template.open('rb') as content, destination.open('xb') as output:
-                shutil.copyfileobj(content, output)
+            seed(template, destination)
+
+
+def publish_exclusively(temporary, destination):
+    """Move a complete file into place; raise FileExistsError if one exists."""
+    if os.name == 'nt':
+        # Windows rename never replaces an existing file.
+        os.rename(temporary, destination)
+    else:
+        # POSIX rename replaces; a hard link fails when the name exists.
+        os.link(temporary, destination)
+        os.unlink(temporary)
+
+
+def seed(template, destination):
+    """Create destination from template without ever exposing a partial file.
+
+    The content is written to a temporary sibling first, so a failed write
+    leaves nothing that a retry would mistake for user state. A file that
+    appears concurrently belongs to its creator and is kept.
+    """
+    descriptor, name = tempfile.mkstemp(prefix=f'.{destination.name}.publish-jd-',
+                                        dir=destination.parent)
+    temporary = Path(name)
+    try:
+        # Wrap the descriptor first so it is closed even if the template
+        # cannot be opened; Windows cannot delete an open file.
+        with os.fdopen(descriptor, 'wb') as output, template.open('rb') as content:
+            shutil.copyfileobj(content, output)
+        try:
+            publish_exclusively(temporary, destination)
+        except FileExistsError:
+            print(f'Seed skipped: {destination} was created concurrently')
+    finally:
+        if os.path.lexists(temporary):
+            temporary.unlink()
 
 
 def main():

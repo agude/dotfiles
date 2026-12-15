@@ -275,6 +275,43 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(instructions.read_text(), 'User instructions')
         self.assertEqual(settings.read_text(), '{}')
 
+    def leftovers(self):
+        return sorted(path.name for path in self.documents.iterdir()
+                      if path.name not in {'.agents', '.claude', 'AGENTS.md'})
+
+    def test_partial_seed_write_leaves_no_file_and_retry_seeds_template(self):
+        original = module.shutil.copyfileobj
+
+        def write_partially(source, destination, *args, **kwargs):
+            destination.write(source.read(4))
+            destination.flush()
+            raise OSError('simulated write failure')
+
+        with patch.object(module.shutil, 'copyfileobj', write_partially):
+            with self.assertRaisesRegex(OSError, 'simulated write failure'):
+                self.publish()
+        self.assertFalse(os.path.lexists(self.documents / 'AGENTS.md'))
+        self.assertEqual(self.leftovers(), [])
+
+        with patch.object(module.shutil, 'copyfileobj', original):
+            self.publish()
+        self.assertEqual((self.documents / 'AGENTS.md').read_text(), 'Template AGENTS.md')
+        self.assertEqual(self.leftovers(), [])
+
+    def test_concurrent_seed_creator_keeps_its_bytes(self):
+        instructions = self.documents / 'AGENTS.md'
+        original = module.publish_exclusively
+
+        def create_first(temporary, destination):
+            instructions.write_bytes(b'User bytes')
+            return original(temporary, destination)
+
+        with patch.object(module, 'publish_exclusively', create_first):
+            lines = self.publish_output()
+        self.assertEqual(instructions.read_bytes(), b'User bytes')
+        self.assertTrue(any(line.startswith('Seed skipped:') for line in lines), lines)
+        self.assertEqual(self.leftovers(), [])
+
 
 if __name__ == '__main__':
     unittest.main()
