@@ -111,3 +111,26 @@ run_xdg() {
     [[ "$status" -eq 0 ]] || false
     [[ "$output" == "${TEST_HOME}/custom-ripgrep.conf" ]] || false
 }
+
+@test "a custom ripgrep config path survives creation and removal of the default" {
+    default_config="${TEST_HOME}/.config/ripgrep/config"
+    custom="${TEST_HOME}/custom-ripgrep.conf"
+    mkdir -p "${TEST_HOME}/.config/ripgrep"
+    for shell in "bash" "zsh -f"; do
+        # shellcheck disable=SC2086  # "zsh -f" is a command and an option.
+        run env \
+            HOME="$TEST_HOME" \
+            PLATFORM=linux \
+            RIPGREP_CONFIG_PATH="$custom" \
+            XDG_CONFIG_HOME="${TEST_HOME}/.config" \
+            $shell -c '
+                : > "$2"
+                source "$1"; printf "%s\n" "$RIPGREP_CONFIG_PATH"
+                rm "$2"
+                source "$1"; printf "%s\n" "$RIPGREP_CONFIG_PATH"
+            ' _ "$XDG_SCRIPT" "$default_config"
+
+        [[ "$status" -eq 0 ]] || false
+        [[ "$output" == "${custom}"$'\n'"${custom}" ]] || false
+    done
+}

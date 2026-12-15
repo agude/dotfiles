@@ -93,12 +93,15 @@ export GTK2_RC_FILES="${XDG_CONFIG_HOME}"/gtk-2.0/gtkrc
 export MYPY_CACHE_DIR="${XDG_CACHE_HOME}"/mypy
 
 # ripgrep supports an optional config file but fails every invocation when the
-# configured path does not exist. Preserve explicit overrides from the caller.
+# configured path does not exist. Manage only an unset, empty or default
+# value; an explicit override from the caller is left alone.
 _ripgrep_config="${XDG_CONFIG_HOME}/ripgrep/config"
-if [[ -f "$_ripgrep_config" ]]; then
-    export RIPGREP_CONFIG_PATH="$_ripgrep_config"
-elif [[ "$RIPGREP_CONFIG_PATH" == "$_ripgrep_config" ]]; then
-    unset RIPGREP_CONFIG_PATH
+if [[ -z "${RIPGREP_CONFIG_PATH:-}" || "$RIPGREP_CONFIG_PATH" == "$_ripgrep_config" ]]; then
+    if [[ -f "$_ripgrep_config" ]]; then
+        export RIPGREP_CONFIG_PATH="$_ripgrep_config"
+    else
+        unset RIPGREP_CONFIG_PATH
+    fi
 fi
 unset -v _ripgrep_config
 
