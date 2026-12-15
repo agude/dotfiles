@@ -28,11 +28,14 @@ teardown() {
         CONTROL_MARKER="$CONTROL_MARKER" \
         HOME="$TEST_HOME" \
         PATH="${TEST_BIN}:${PATH}" \
-        bash --noprofile --norc -i -c 'source "$1"; exit 0' _ "$BASHRC" \
+        bash --noprofile --norc -i -c 'umask 022; source "$1"; umask' _ "$BASHRC" \
         < /dev/null
 
     [[ "$status" -eq 0 ]]
     [[ ! -e "$CONTROL_MARKER" ]]
+    # Positive control: the umask is set after the terminal-control block, so
+    # a bashrc that stopped early would leave 0022 and fail here.
+    [[ "${lines[${#lines[@]}-1]}" == "0077" ]]
 }
 
 @test "Pi aliases load after its PATH setup" {
