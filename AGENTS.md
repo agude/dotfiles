@@ -226,6 +226,11 @@ Scripts symlinked to `~/bin/` without file extensions:
 ### CI
 - `.github/workflows/test.yaml` — runs justfile recipes for lint, unit tests,
   Bash 3.2 shell tests, and Linux/macOS integration tests (`just test-integration`)
+- `just test-integration` runs `tests/integration.sh`, which installs a copy
+  of the working tree (tracked and untracked files, edits included) into a
+  disposable Git repository and HOME, so the checkout's `.active-profile`,
+  `.link-manifest` and pre-commit hook are never touched.
+  `tests/integration/isolation.bats` proves this on success and on failure.
 - `just lint-opencode` validates `llm/opencode/opencode.json` with the locally
   installed OpenCode (`opencode debug config --pure`) rather than a vendored
   schema, so it can never drift from the binary in use. It prints a skip line
