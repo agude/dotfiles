@@ -39,9 +39,9 @@ teardown() {
         PATH="${TEST_BIN}:/usr/bin:/bin" \
         bash "$BOOTSTRAP_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ -f "${TEST_HOME}/.vim/autoload/plug.vim" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -f "${TEST_HOME}/.vim/autoload/plug.vim" ]] || false
     grep -Fxq 'vim-plug fixture' "${TEST_HOME}/.vim/autoload/plug.vim"
-    [[ -f "${CALLS}/curl" ]]
-    [[ "$(cat "${CALLS}/nvim")" == *"+PlugInstall --sync"* ]]
+    [[ -f "${CALLS}/curl" ]] || false
+    [[ "$(cat "${CALLS}/nvim")" == *"+PlugInstall --sync"* ]] || false
 }

@@ -23,6 +23,6 @@ load test_helper
         JDEX_PATH="$JDEX_PATH" \
         "$linked_script" 21.10 --porcelain
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "$JDEX_PATH/21.10.md" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "$JDEX_PATH/21.10.md" ]] || false
 }

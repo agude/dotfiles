@@ -23,26 +23,26 @@ teardown() {
 
 @test "scaffold creates only requested portable resources and refuses existing paths" {
     run bash "$SCAFFOLD" new-skill --scripts --references --assets --dir "$TEST_ROOT"
-    [[ "$status" -eq 0 ]]
-    [[ -f "$TEST_ROOT/new-skill/SKILL.md" ]]
-    [[ -d "$TEST_ROOT/new-skill/scripts" ]]
-    [[ -d "$TEST_ROOT/new-skill/references" ]]
-    [[ -d "$TEST_ROOT/new-skill/assets" ]]
-    [[ ! -e "$TEST_ROOT/new-skill/agents" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -f "$TEST_ROOT/new-skill/SKILL.md" ]] || false
+    [[ -d "$TEST_ROOT/new-skill/scripts" ]] || false
+    [[ -d "$TEST_ROOT/new-skill/references" ]] || false
+    [[ -d "$TEST_ROOT/new-skill/assets" ]] || false
+    [[ ! -e "$TEST_ROOT/new-skill/agents" ]] || false
     run bash "$SCAFFOLD" new-skill --dir "$TEST_ROOT"
-    [[ "$status" -ne 0 ]]
+    [[ "$status" -ne 0 ]] || false
     ln -s "$TEST_ROOT/missing" "$TEST_ROOT/broken-link"
     run bash "$SCAFFOLD" broken-link --dir "$TEST_ROOT"
-    [[ "$status" -ne 0 ]]
-    [[ -L "$TEST_ROOT/broken-link" ]]
+    [[ "$status" -ne 0 ]] || false
+    [[ -L "$TEST_ROOT/broken-link" ]] || false
 }
 
 @test "new scaffold requires completion before validation succeeds" {
     run bash "$SCAFFOLD" new-skill --dir "$TEST_ROOT"
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     run bash "$VALIDATE" "$TEST_ROOT/new-skill"
-    [[ "$status" -eq 1 ]]
-    [[ "$output" == *"unfinished scaffold"* ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"unfinished scaffold"* ]] || false
 }
 
 @test "portable metadata accepts folded and literal YAML strings" {
@@ -59,20 +59,20 @@ metadata:
 Compare quantities.
 SKILL
         run bash "$VALIDATE" "$SKILL_DIR"
-        [[ "$status" -eq 0 ]]
+        [[ "$status" -eq 0 ]] || false
     done
 }
 
 @test "reject malformed YAML and missing frontmatter delimiters" {
     printf '%s\n' 'name: sample-skill' 'description: Missing frontmatter' > "$SKILL_DIR/SKILL.md"
     run bash "$VALIDATE" "$SKILL_DIR"
-    [[ "$status" -eq 1 ]]
+    [[ "$status" -eq 1 ]] || false
     printf '%s\n' '---' 'name: sample-skill' 'description: No closing delimiter' > "$SKILL_DIR/SKILL.md"
     run bash "$VALIDATE" "$SKILL_DIR"
-    [[ "$status" -eq 1 ]]
+    [[ "$status" -eq 1 ]] || false
     printf '%s\n' '---' 'name: sample-skill' 'description: [broken' '---' > "$SKILL_DIR/SKILL.md"
     run bash "$VALIDATE" "$SKILL_DIR"
-    [[ "$status" -eq 1 ]]
+    [[ "$status" -eq 1 ]] || false
 }
 
 @test "reject duplicate keys and invalid scalar types" {
@@ -82,7 +82,7 @@ PLACEHOLDER' "$SKILL_DIR/SKILL.md" | sed "s/PLACEHOLDER/$field/" > "$TEST_ROOT/i
         cp "$SKILL_DIR/SKILL.md" "$TEST_ROOT/original.md"
         cp "$TEST_ROOT/invalid.md" "$SKILL_DIR/SKILL.md"
         run bash "$VALIDATE" "$SKILL_DIR"
-        [[ "$status" -eq 1 ]]
+        [[ "$status" -eq 1 ]] || false
         cp "$TEST_ROOT/original.md" "$SKILL_DIR/SKILL.md"
     done
 }
@@ -99,8 +99,8 @@ allowed-tools:
 Compare quantities and prices.
 SKILL
     run bash "$VALIDATE" "$SKILL_DIR"
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == *"WARN"*"space-separated string"* ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == *"WARN"*"space-separated string"* ]] || false
 }
 
 @test "host description restrictions and API-reserved names warn without failing" {
@@ -114,9 +114,9 @@ description: Reconcile <service> invoices when checking purchasing records.
 Compare quantities and prices.
 SKILL
         run bash "$VALIDATE" "$TEST_ROOT/$name"
-        [[ "$status" -eq 0 ]]
-        [[ "$output" == *"WARN"*"angle brackets"* ]]
-        [[ "$output" == *"WARN"*"Claude API uploads"* ]]
+        [[ "$status" -eq 0 ]] || false
+        [[ "$output" == *"WARN"*"angle brackets"* ]] || false
+        [[ "$output" == *"WARN"*"Claude API uploads"* ]] || false
     done
 }
 
@@ -132,7 +132,7 @@ Path(sys.argv[1]).write_text(
 )
 PY
     run bash "$VALIDATE" "$SKILL_DIR"
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
 }
 
 @test "enforce field lengths and directory matching" {
@@ -142,12 +142,12 @@ import sys
 Path(sys.argv[1]).write_text('---\nname: sample-skill\ndescription: "' + 'x' * 1025 + '"\n---\nInstructions\n')
 PY
     run bash "$VALIDATE" "$SKILL_DIR"
-    [[ "$status" -eq 1 ]]
-    [[ "$output" == *"1024"* ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"1024"* ]] || false
     printf '%s\n' '---' 'name: wrong-directory' 'description: A valid description.' '---' > "$SKILL_DIR/SKILL.md"
     run bash "$VALIDATE" "$SKILL_DIR"
-    [[ "$status" -eq 1 ]]
-    [[ "$output" == *"match the skill directory"* ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"match the skill directory"* ]] || false
 }
 
 @test "size recommendations and extension fields warn without failing" {
@@ -159,14 +159,14 @@ model: host-specific' "$SKILL_DIR/SKILL.md" > "$TEST_ROOT/extended.md"
     done
     mkdir "$SKILL_DIR/custom-resources"
     run bash "$VALIDATE" "$SKILL_DIR"
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == *"under 500 is recommended"* ]]
-    [[ "$output" == *"nonstandard field"* ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == *"under 500 is recommended"* ]] || false
+    [[ "$output" == *"nonstandard field"* ]] || false
 }
 
 @test "generic creator avoids executable host substitution examples" {
     run grep -n -E '!`|```!|\$ARGUMENTS|\$[0-9]|\$\{CLAUDE_' "$SKILL_CREATOR/SKILL.md"
-    [[ "$status" -ne 0 ]]
+    [[ "$status" -ne 0 ]] || false
 }
 
 prepare_updater() {
@@ -206,23 +206,23 @@ CURL
     prepare_updater
     for mode in fail empty html; do
         run env FETCH_MODE="$mode" bash "$TEST_ROOT/creator/scripts/update-references.sh"
-        [[ "$status" -eq 1 ]]
-        [[ "$(cat "$REF_DIR/old.md")" == 'old content' ]]
-        [[ "$(cat "$REF_DIR/vendored.txt")" == 'old.md' ]]
-        [[ "$(cat "$REF_DIR/last-updated.txt")" == 'old timestamp' ]]
-        [[ ! -e "$REF_DIR/specification.md" ]]
+        [[ "$status" -eq 1 ]] || false
+        [[ "$(cat "$REF_DIR/old.md")" == 'old content' ]] || false
+        [[ "$(cat "$REF_DIR/vendored.txt")" == 'old.md' ]] || false
+        [[ "$(cat "$REF_DIR/last-updated.txt")" == 'old timestamp' ]] || false
+        [[ ! -e "$REF_DIR/specification.md" ]] || false
     done
 }
 
 @test "successful refresh replaces only owned snapshots and records provenance" {
     prepare_updater
     run bash "$TEST_ROOT/creator/scripts/update-references.sh"
-    [[ "$status" -eq 0 ]]
-    [[ ! -e "$REF_DIR/old.md" ]]
-    [[ -f "$REF_DIR/specification.md" ]]
-    [[ "$(cat "$REF_DIR/manual.md")" == 'manual content' ]]
-    [[ "$(wc -l < "$REF_DIR/sources.tsv")" -eq 6 ]]
-    [[ "$(cat "$REF_DIR/last-updated.txt")" != 'old timestamp' ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -e "$REF_DIR/old.md" ]] || false
+    [[ -f "$REF_DIR/specification.md" ]] || false
+    [[ "$(cat "$REF_DIR/manual.md")" == 'manual content' ]] || false
+    [[ "$(wc -l < "$REF_DIR/sources.tsv")" -eq 6 ]] || false
+    [[ "$(cat "$REF_DIR/last-updated.txt")" != 'old timestamp' ]] || false
 }
 
 @test "invalid ownership manifest cannot remove files outside references" {
@@ -230,7 +230,7 @@ CURL
     printf '../outside.md\n' > "$REF_DIR/vendored.txt"
     printf 'keep\n' > "$TEST_ROOT/creator/outside.md"
     run bash "$TEST_ROOT/creator/scripts/update-references.sh"
-    [[ "$status" -eq 1 ]]
-    [[ "$(cat "$TEST_ROOT/creator/outside.md")" == 'keep' ]]
-    [[ ! -e "$REF_DIR/specification.md" ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ "$(cat "$TEST_ROOT/creator/outside.md")" == 'keep' ]] || false
+    [[ ! -e "$REF_DIR/specification.md" ]] || false
 }

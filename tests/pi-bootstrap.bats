@@ -24,13 +24,13 @@ teardown() {
         PATH="${TEST_BIN}:/usr/bin:/bin" \
         bash "$BOOTSTRAP_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$(cat "${CALLS}/pi")" == "install npm:pi-web-access@0.28.0" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$(cat "${CALLS}/pi")" == "install npm:pi-web-access@0.28.0" ]] || false
 }
 
 @test "Pi bootstrap fails clearly without Pi" {
     run env PATH="/usr/bin:/bin" bash "$BOOTSTRAP_SCRIPT"
 
-    [[ "$status" -ne 0 ]]
-    [[ "$output" == *"Pi is required"* ]]
+    [[ "$status" -ne 0 ]] || false
+    [[ "$output" == *"Pi is required"* ]] || false
 }

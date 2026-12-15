@@ -117,27 +117,27 @@ run_installer() {
 }
 
 assert_single_result() {
-    [[ -n "$output" ]]
-    [[ "$output" != *$'\n'* ]]
+    [[ -n "$output" ]] || false
+    [[ "$output" != *$'\n'* ]] || false
 }
 
 @test "installer creates the expected link and manifest" {
     run_installer --profile default
 
-    [[ "$status" -eq 0 ]]
-    [[ -L "${TEST_HOME}/.fixture-link" ]]
-    [[ "$(readlink "${TEST_HOME}/.fixture-link")" == "${FIXTURE_REPOSITORY}/fixture/source" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -L "${TEST_HOME}/.fixture-link" ]] || false
+    [[ "$(readlink "${TEST_HOME}/.fixture-link")" == "${FIXTURE_REPOSITORY}/fixture/source" ]] || false
     grep -Fxq "${TEST_HOME}/.fixture-link" "${FIXTURE_REPOSITORY}/.link-manifest"
 }
 
 @test "installer is idempotent" {
     run_installer --profile default
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
 
     run_installer
-    [[ "$status" -eq 0 ]]
-    [[ "$output" != *"Backing up"* ]]
-    [[ "$output" != *"Updating"* ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" != *"Backing up"* ]] || false
+    [[ "$output" != *"Updating"* ]] || false
 }
 
 @test "installer backs up a real file" {
@@ -145,10 +145,10 @@ assert_single_result() {
 
     run_installer --profile default
 
-    [[ "$status" -eq 0 ]]
-    [[ -L "${TEST_HOME}/.fixture-link" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -L "${TEST_HOME}/.fixture-link" ]] || false
     run find "$TEST_HOME" -maxdepth 1 -type f -name '.fixture-link.dotfiles-backup.*'
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     assert_single_result
     backup_path="$output"
     grep -Fxq 'local' "$backup_path"
@@ -160,10 +160,10 @@ assert_single_result() {
 
     run_installer --profile default
 
-    [[ "$status" -eq 0 ]]
-    [[ -L "${TEST_HOME}/.fixture-link" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -L "${TEST_HOME}/.fixture-link" ]] || false
     run find "$TEST_HOME" -maxdepth 1 -type d -name '.fixture-link.dotfiles-backup.*'
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     assert_single_result
     backup_path="$output"
     grep -Fxq 'local' "${backup_path}/marker"
@@ -177,15 +177,15 @@ assert_single_result() {
 
     run_installer --profile default
 
-    [[ "$status" -eq 0 ]]
-    [[ -d "${TEST_HOME}/.fixture-dir" ]]
-    [[ ! -L "${TEST_HOME}/.fixture-dir" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -d "${TEST_HOME}/.fixture-dir" ]] || false
+    [[ ! -L "${TEST_HOME}/.fixture-dir" ]] || false
     grep -Fxq 'foreign' "${foreign_directory}/marker"
     run find "$TEST_HOME" -maxdepth 1 -type l -name '.fixture-dir.dotfiles-backup.*'
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     assert_single_result
     backup_path="$output"
-    [[ "$(readlink "$backup_path")" == "$foreign_directory" ]]
+    [[ "$(readlink "$backup_path")" == "$foreign_directory" ]] || false
 }
 
 @test "installer replaces a managed parent symlink" {
@@ -195,12 +195,12 @@ assert_single_result() {
 
     run_installer --profile default
 
-    [[ "$status" -eq 0 ]]
-    [[ -d "${TEST_HOME}/.fixture-dir" ]]
-    [[ ! -L "${TEST_HOME}/.fixture-dir" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -d "${TEST_HOME}/.fixture-dir" ]] || false
+    [[ ! -L "${TEST_HOME}/.fixture-dir" ]] || false
     run find "$TEST_HOME" -maxdepth 1 -name '.fixture-dir.dotfiles-backup.*'
-    [[ "$status" -eq 0 ]]
-    [[ -z "$output" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -z "$output" ]] || false
 }
 
 @test "installer backs up and manages deployed configuration files" {
@@ -217,19 +217,19 @@ assert_single_result() {
 
     run_installer --profile deployment
 
-    [[ "$status" -eq 0 ]]
-    [[ -L "${first_profile}/user.js" ]]
-    [[ -L "${second_profile}/user.js" ]]
-    [[ -L "${systemd_directory}/empty-downloads.service" ]]
-    [[ -L "${systemd_directory}/firefox-quit.service" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -L "${first_profile}/user.js" ]] || false
+    [[ -L "${second_profile}/user.js" ]] || false
+    [[ -L "${systemd_directory}/empty-downloads.service" ]] || false
+    [[ -L "${systemd_directory}/firefox-quit.service" ]] || false
     run find "$first_profile" -maxdepth 1 -type f -name 'user.js.dotfiles-backup.*'
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     assert_single_result
     backup_path="$output"
     grep -Fxq 'local prefs' "$backup_path"
     run find "$systemd_directory" -maxdepth 1 -type f \
         -name 'empty-downloads.service.dotfiles-backup.*'
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     assert_single_result
     backup_path="$output"
     grep -Fxq 'local service' "$backup_path"
@@ -243,14 +243,14 @@ assert_single_result() {
     chmod +x "${TEST_BIN}/firefox" "${TEST_BIN}/systemctl"
 
     run_installer --profile deployment
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
 
     run_installer --profile default
 
-    [[ "$status" -eq 0 ]]
-    [[ ! -e "${firefox_profile}/user.js" ]]
-    [[ ! -e "${TEST_HOME}/.config/systemd/user/empty-downloads.service" ]]
-    [[ ! -e "${TEST_HOME}/.config/systemd/user/firefox-quit.service" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -e "${firefox_profile}/user.js" ]] || false
+    [[ ! -e "${TEST_HOME}/.config/systemd/user/empty-downloads.service" ]] || false
+    [[ ! -e "${TEST_HOME}/.config/systemd/user/firefox-quit.service" ]] || false
 }
 
 @test "installer rejects extensionless script name collisions before linking" {
@@ -259,12 +259,12 @@ assert_single_result() {
 
     run_installer --profile scripts
 
-    [[ "$status" -ne 0 ]]
-    [[ "$output" == *"bin command name collision for 'report'"* ]]
-    [[ "$output" == *"report.sh"* ]]
-    [[ "$output" == *"report.py"* ]]
-    [[ ! -e "${TEST_HOME}/.fixture-link" ]]
-    [[ ! -e "${TEST_HOME}/bin/report" ]]
+    [[ "$status" -ne 0 ]] || false
+    [[ "$output" == *"bin command name collision for 'report'"* ]] || false
+    [[ "$output" == *"report.sh"* ]] || false
+    [[ "$output" == *"report.py"* ]] || false
+    [[ ! -e "${TEST_HOME}/.fixture-link" ]] || false
+    [[ ! -e "${TEST_HOME}/bin/report" ]] || false
 }
 
 @test "normal installation does not run plugin network commands" {
@@ -281,48 +281,48 @@ EOF
 
     run_installer --profile vim
 
-    [[ "$status" -eq 0 ]]
-    [[ ! -e "$NETWORK_MARKER" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -e "$NETWORK_MARKER" ]] || false
 
     run_installer
 
-    [[ "$status" -eq 0 ]]
-    [[ ! -e "$NETWORK_MARKER" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -e "$NETWORK_MARKER" ]] || false
 }
 
 @test "installer initializes XDG application directories" {
     run_installer --profile shell
 
-    [[ "$status" -eq 0 ]]
-    [[ -d "${TEST_HOME}/.config/jupyter" ]]
-    [[ -d "${TEST_HOME}/.config/gimp" ]]
-    [[ -d "${TEST_HOME}/.config/gnupg" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -d "${TEST_HOME}/.config/jupyter" ]] || false
+    [[ -d "${TEST_HOME}/.config/gimp" ]] || false
+    [[ -d "${TEST_HOME}/.config/gnupg" ]] || false
 
     if stat -f '%Lp' "${TEST_HOME}/.config/gnupg" >/dev/null 2>&1; then
         run stat -f '%Lp' "${TEST_HOME}/.config/gnupg"
     else
         run stat -c '%a' "${TEST_HOME}/.config/gnupg"
     fi
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "700" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "700" ]] || false
 }
 
 @test "dry-run does not initialize XDG application directories" {
     run_installer --dry-run --profile shell
 
-    [[ "$status" -eq 0 ]]
-    [[ ! -e "${TEST_HOME}/.config/jupyter" ]]
-    [[ ! -e "${TEST_HOME}/.config/gimp" ]]
-    [[ ! -e "${TEST_HOME}/.config/gnupg" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -e "${TEST_HOME}/.config/jupyter" ]] || false
+    [[ ! -e "${TEST_HOME}/.config/gimp" ]] || false
+    [[ ! -e "${TEST_HOME}/.config/gnupg" ]] || false
 }
 
 @test "installer creates a mutable local Codex profile" {
     run_installer --profile codex
 
     local_profile="${TEST_HOME}/.codex/agude.config.toml"
-    [[ "$status" -eq 0 ]]
-    [[ -f "$local_profile" ]]
-    [[ ! -L "$local_profile" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -f "$local_profile" ]] || false
+    [[ ! -L "$local_profile" ]] || false
     grep -Fxq 'personality = "pragmatic"' "$local_profile"
 }
 
@@ -330,22 +330,22 @@ EOF
     run_installer --profile codex
 
     local_config="${TEST_HOME}/.config/johnnydecimal/config.json"
-    [[ "$status" -eq 0 ]]
-    [[ -f "$local_config" ]]
-    [[ ! -L "$local_config" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -f "$local_config" ]] || false
+    [[ ! -L "$local_config" ]] || false
     grep -Fxq '  "version": 1,' "$local_config"
     grep -Fq '"root": "${XDG_DOCUMENTS_DIR}"' "$local_config"
 }
 
 @test "installer preserves existing local Codex state" {
     run_installer --profile codex
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     local_profile="${TEST_HOME}/.codex/agude.config.toml"
     printf '\n[projects."/test"]\ntrust_level = "trusted"\n' >> "$local_profile"
 
     run_installer
 
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     grep -Fxq '[projects."/test"]' "$local_profile"
 }
 
@@ -357,17 +357,17 @@ EOF
 
     run_installer --profile codex
 
-    [[ "$status" -eq 0 ]]
-    [[ -f "$local_profile" ]]
-    [[ ! -L "$local_profile" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -f "$local_profile" ]] || false
+    [[ ! -L "$local_profile" ]] || false
     grep -Fxq '[hooks.state]' "$local_profile"
     if stat -f '%Lp' "$local_profile" >/dev/null 2>&1; then
         run stat -f '%Lp' "$local_profile"
     else
         run stat -c '%a' "$local_profile"
     fi
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "600" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "600" ]] || false
 }
 
 @test "installer preserves a foreign Codex profile symlink" {
@@ -379,28 +379,28 @@ EOF
 
     run_installer --profile codex
 
-    [[ "$status" -eq 0 ]]
-    [[ -L "$local_profile" ]]
-    [[ "$(readlink "$local_profile")" == "$foreign_profile" ]]
-    [[ "$output" == *"foreign config symlink exists, skipping"* ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -L "$local_profile" ]] || false
+    [[ "$(readlink "$local_profile")" == "$foreign_profile" ]] || false
+    [[ "$output" == *"foreign config symlink exists, skipping"* ]] || false
 }
 
 @test "installer excludes missing sources from the manifest" {
     run_installer --profile default
 
-    [[ "$status" -eq 0 ]]
-    [[ ! -e "${TEST_HOME}/.missing-link" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -e "${TEST_HOME}/.missing-link" ]] || false
     run grep -Fq "${TEST_HOME}/.missing-link" "${FIXTURE_REPOSITORY}/.link-manifest"
-    [[ "$status" -eq 1 ]]
+    [[ "$status" -eq 1 ]] || false
 }
 
 @test "dry run does not change the filesystem" {
     run_installer --dry-run --profile default
 
-    [[ "$status" -eq 0 ]]
-    [[ ! -e "${TEST_HOME}/.fixture-link" ]]
-    [[ ! -e "${FIXTURE_REPOSITORY}/.active-profile" ]]
-    [[ ! -e "${FIXTURE_REPOSITORY}/.link-manifest" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -e "${TEST_HOME}/.fixture-link" ]] || false
+    [[ ! -e "${FIXTURE_REPOSITORY}/.active-profile" ]] || false
+    [[ ! -e "${FIXTURE_REPOSITORY}/.link-manifest" ]] || false
 }
 
 @test "installer rejects unknown link groups before linking" {
@@ -409,34 +409,34 @@ EOF
 
     run_installer --profile default
 
-    [[ "$status" -eq 1 ]]
-    [[ "$output" == *"links.conf:5: unknown group 'typo'"* ]]
-    [[ ! -e "${TEST_HOME}/.fixture-link" ]]
-    [[ ! -e "${TEST_HOME}/.invalid-link" ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"links.conf:5: unknown group 'typo'"* ]] || false
+    [[ ! -e "${TEST_HOME}/.fixture-link" ]] || false
+    [[ ! -e "${TEST_HOME}/.invalid-link" ]] || false
 }
 
 @test "show reports an ephemeral profile without installing" {
     run_installer --show --profile shell
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == *"Profile: shell"* ]]
-    [[ "$output" == *"  + shell"* ]]
-    [[ "$output" == *"  - vim  (disabled)"* ]]
-    [[ ! -e "${TEST_HOME}/.fixture-link" ]]
-    [[ ! -e "${FIXTURE_REPOSITORY}/.active-profile" ]]
-    [[ ! -e "${FIXTURE_REPOSITORY}/.link-manifest" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == *"Profile: shell"* ]] || false
+    [[ "$output" == *"  + shell"* ]] || false
+    [[ "$output" == *"  - vim  (disabled)"* ]] || false
+    [[ ! -e "${TEST_HOME}/.fixture-link" ]] || false
+    [[ ! -e "${FIXTURE_REPOSITORY}/.active-profile" ]] || false
+    [[ ! -e "${FIXTURE_REPOSITORY}/.link-manifest" ]] || false
 }
 
 @test "profile switch removes only the managed link" {
     run_installer --profile default
-    [[ "$status" -eq 0 ]]
-    [[ -L "${TEST_HOME}/.fixture-link" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -L "${TEST_HOME}/.fixture-link" ]] || false
 
     run_installer --profile disabled
 
-    [[ "$status" -eq 0 ]]
-    [[ ! -e "${TEST_HOME}/.fixture-link" ]]
-    [[ "$(<"${FIXTURE_REPOSITORY}/.active-profile")" == "disabled" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -e "${TEST_HOME}/.fixture-link" ]] || false
+    [[ "$(<"${FIXTURE_REPOSITORY}/.active-profile")" == "disabled" ]] || false
 }
 
 @test "installer links OpenCode global instructions" {
@@ -444,9 +444,9 @@ EOF
     run_installer --profile codex
 
     instructions="${TEST_HOME}/.config/opencode/AGENTS.md"
-    [[ "$status" -eq 0 ]]
-    [[ -L "$instructions" ]]
-    [[ "$(readlink "$instructions")" == "${FIXTURE_REPOSITORY}/llm/AGENTS.md" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -L "$instructions" ]] || false
+    [[ "$(readlink "$instructions")" == "${FIXTURE_REPOSITORY}/llm/AGENTS.md" ]] || false
 }
 
 @test "installer initializes Pi settings and links extensions" {
@@ -462,19 +462,19 @@ EOF
     settings="${TEST_HOME}/.pi/agent/settings.json"
     models="${TEST_HOME}/.pi/agent/models.json"
     footer="${TEST_HOME}/.pi/agent/extensions/status-footer.ts"
-    [[ "$status" -eq 0 ]]
-    [[ -f "$settings" ]]
-    [[ ! -L "$settings" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -f "$settings" ]] || false
+    [[ ! -L "$settings" ]] || false
     grep -Fq '"defaultProvider": "openai-codex"' "$settings"
     grep -Fq '"defaultModel": "gpt-6-luna"' "$settings"
     grep -Fq '"defaultThinkingLevel": "xhigh"' "$settings"
-    [[ -f "$models" ]]
+    [[ -f "$models" ]] || false
     for model in gpt-6-astra gpt-6.1-sol gpt-6-sol gpt-6-luna; do
         grep -Fq "\"$model\"" "$models"
     done
-    [[ "$(grep -Fc '"contextWindow": 872000' "$models")" -eq 4 ]]
-    [[ -L "$footer" ]]
-    [[ "$(readlink "$footer")" == "${FIXTURE_REPOSITORY}/llm/pi/extensions/status-footer.ts" ]]
+    [[ "$(grep -Fc '"contextWindow": 872000' "$models")" -eq 4 ]] || false
+    [[ -L "$footer" ]] || false
+    [[ "$(readlink "$footer")" == "${FIXTURE_REPOSITORY}/llm/pi/extensions/status-footer.ts" ]] || false
 }
 
 @test "installer preserves existing local Pi settings" {
@@ -484,7 +484,7 @@ EOF
     cp "${REPOSITORY_ROOT}/llm/pi/models.json" \
         "${FIXTURE_REPOSITORY}/llm/pi/models.json"
     run_installer --profile codex
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     settings="${TEST_HOME}/.pi/agent/settings.json"
     models="${TEST_HOME}/.pi/agent/models.json"
     printf '\n  "localSetting": true\n' >> "$settings"
@@ -492,7 +492,7 @@ EOF
 
     run_installer
 
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     grep -Fq '"localSetting": true' "$settings"
     grep -Fq '"localModel": true' "$models"
 }
@@ -505,12 +505,12 @@ EOF
 
     run_installer --profile default
 
-    [[ "$status" -eq 0 ]]
-    [[ "$(readlink "${TEST_HOME}/.fixture-link")" == "${FIXTURE_REPOSITORY}/fixture/source" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$(readlink "${TEST_HOME}/.fixture-link")" == "${FIXTURE_REPOSITORY}/fixture/source" ]] || false
     run find "$TEST_HOME" -maxdepth 1 -type l -name '.fixture-link.dotfiles-backup.*'
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     assert_single_result
-    [[ "$(readlink "$output")" == "${FIXTURE_REPOSITORY}/../outside-file" ]]
+    [[ "$(readlink "$output")" == "${FIXTURE_REPOSITORY}/../outside-file" ]] || false
 }
 
 @test "macOS deploys Firefox preferences without a CLI and preserves local backups" {
@@ -528,34 +528,34 @@ EOF
     chmod +x "${TEST_BIN}/launchctl"
 
     run_installer --profile deployment --dry-run
-    [[ "$status" -eq 0 ]]
-    [[ ! -L "${firefox_profile}/user.js" ]]
-    [[ ! -L "$plist" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -L "${firefox_profile}/user.js" ]] || false
+    [[ ! -L "$plist" ]] || false
 
     run_installer --profile deployment
-    [[ "$status" -eq 0 ]]
-    [[ "$(readlink "${firefox_profile}/user.js")" == "${FIXTURE_REPOSITORY}/config/firefox/user.js" ]]
-    [[ -L "$plist" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$(readlink "${firefox_profile}/user.js")" == "${FIXTURE_REPOSITORY}/config/firefox/user.js" ]] || false
+    [[ -L "$plist" ]] || false
     run find "$firefox_profile" -name 'user.js.dotfiles-backup.*'
-    [[ "${#lines[@]}" -eq 1 ]]
-    [[ "$(cat "$output")" == 'local prefs' ]]
+    [[ "${#lines[@]}" -eq 1 ]] || false
+    [[ "$(cat "$output")" == 'local prefs' ]] || false
 
     run_installer --profile deployment
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     run find "$launch_agents" -name '*.dotfiles-backup.*'
-    [[ "${#lines[@]}" -eq 1 ]]
-    [[ "$(cat "$output")" == 'local agent' ]]
+    [[ "${#lines[@]}" -eq 1 ]] || false
+    [[ "$(cat "$output")" == 'local agent' ]] || false
 
     run_installer --profile default
-    [[ "$status" -eq 0 ]]
-    [[ ! -L "${firefox_profile}/user.js" ]]
-    [[ ! -L "$plist" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -L "${firefox_profile}/user.js" ]] || false
+    [[ ! -L "$plist" ]] || false
 }
 
 @test "macOS does not create a Firefox profile before first browser launch" {
     printf 'export PLATFORM=mac\n' > \
         "${FIXTURE_REPOSITORY}/shared/sharedrc.d/000.set_platform.sh"
     run_installer --profile deployment
-    [[ "$status" -eq 0 ]]
-    [[ ! -e "${TEST_HOME}/Library/Application Support/Firefox" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -e "${TEST_HOME}/Library/Application Support/Firefox" ]] || false
 }

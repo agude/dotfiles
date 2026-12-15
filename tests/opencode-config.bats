@@ -40,7 +40,7 @@ PY
 @test "the tracked OpenCode config is accepted by the installed OpenCode" {
     require_opencode
     run just lint-opencode
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
 }
 
 @test "a webfetch pattern map is rejected" {
@@ -49,8 +49,8 @@ PY
 
     run just lint-opencode "$candidate"
 
-    [[ "$status" -ne 0 ]]
-    [[ "$output" == *"permission.webfetch"* ]]
+    [[ "$status" -ne 0 ]] || false
+    [[ "$output" == *"permission.webfetch"* ]] || false
 }
 
 @test "a bash pattern map is still accepted" {
@@ -59,7 +59,7 @@ PY
 
     run just lint-opencode "$candidate"
 
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
 }
 
 @test "an unknown permission action is rejected" {
@@ -68,7 +68,7 @@ PY
 
     run just lint-opencode "$candidate"
 
-    [[ "$status" -ne 0 ]]
+    [[ "$status" -ne 0 ]] || false
 }
 
 @test "the lint skips instead of failing when OpenCode is absent" {
@@ -79,6 +79,6 @@ PY
     run env -i PATH="${just_dir}:/usr/bin:/bin" HOME="${TEST_ROOT}/home" \
         just lint-opencode
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == *"opencode not installed, skipping"* ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == *"opencode not installed, skipping"* ]] || false
 }

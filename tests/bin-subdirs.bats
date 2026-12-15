@@ -14,7 +14,7 @@ teardown() {
 @test "Bash bin module parses without extglob" {
     run bash --noprofile --norc -O extglob -c 'shopt -u extglob; bash -n "$1"' _ "$BASH_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
 }
 
 @test "Bash bin module preserves disabled nullglob" {
@@ -26,9 +26,9 @@ teardown() {
         printf "%s\n%s" "$?" "$PATH"
     ' _ "$BASH_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "${lines[0]}" == "1" ]]
-    [[ "${lines[1]}" == "/usr/bin" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "${lines[0]}" == "1" ]] || false
+    [[ "${lines[1]}" == "/usr/bin" ]] || false
 }
 
 @test "Bash bin module preserves enabled nullglob and deduplicates PATH" {
@@ -43,9 +43,9 @@ teardown() {
         printf "%s\n%s" "$?" "$PATH"
     ' _ "$BASH_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "${lines[0]}" == "0" ]]
-    [[ "${lines[1]}" == "${TEST_HOME}/bin/beta:${TEST_HOME}/bin/alpha:/usr/bin" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "${lines[0]}" == "0" ]] || false
+    [[ "${lines[1]}" == "${TEST_HOME}/bin/beta:${TEST_HOME}/bin/alpha:/usr/bin" ]] || false
 }
 
 @test "Zsh bin module handles an empty directory" {
@@ -55,8 +55,8 @@ teardown() {
         print -r -- "$PATH"
     ' _ "$ZSH_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "/usr/bin" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "/usr/bin" ]] || false
 }
 
 @test "Zsh bin module excludes hidden directories and deduplicates PATH" {
@@ -69,6 +69,6 @@ teardown() {
         print -r -- "$PATH"
     ' _ "$ZSH_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "${TEST_HOME}/bin/beta:${TEST_HOME}/bin/alpha:/usr/bin" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "${TEST_HOME}/bin/beta:${TEST_HOME}/bin/alpha:/usr/bin" ]] || false
 }

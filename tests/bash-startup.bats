@@ -31,11 +31,11 @@ teardown() {
         bash --noprofile --norc -i -c 'umask 022; source "$1"; umask' _ "$BASHRC" \
         < /dev/null
 
-    [[ "$status" -eq 0 ]]
-    [[ ! -e "$CONTROL_MARKER" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ ! -e "$CONTROL_MARKER" ]] || false
     # Positive control: the umask is set after the terminal-control block, so
     # a bashrc that stopped early would leave 0022 and fail here.
-    [[ "${lines[${#lines[@]}-1]}" == "0077" ]]
+    [[ "${lines[${#lines[@]}-1]}" == "0077" ]] || false
 }
 
 @test "Pi aliases load after its PATH setup" {
@@ -51,7 +51,7 @@ teardown() {
         'source "$1"; source "$2"; alias luna-pi; command -v pi' \
         _ "$ALIASES" "$PI_PATH"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == *"alias luna-pi='pi --provider openai-codex --model gpt-6-luna --thinking xhigh'"* ]]
-    [[ "$output" == *"${TEST_PI_BIN}/pi"* ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == *"alias luna-pi='pi --provider openai-codex --model gpt-6-luna --thinking xhigh'"* ]] || false
+    [[ "$output" == *"${TEST_PI_BIN}/pi"* ]] || false
 }

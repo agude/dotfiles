@@ -23,10 +23,10 @@ run_cleanup() {
 
     run_cleanup "$downloads"
 
-    [[ "$status" -eq 0 ]]
-    [[ -d "$downloads" ]]
-    [[ ! -e "${downloads}/nested" ]]
-    [[ -f "${downloads}/README_folder_is_cleared_on_login.txt" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -d "$downloads" ]] || false
+    [[ ! -e "${downloads}/nested" ]] || false
+    [[ -f "${downloads}/README_folder_is_cleared_on_login.txt" ]] || false
 }
 
 @test "cleanup rejects the home directory" {
@@ -34,8 +34,8 @@ run_cleanup() {
 
     run_cleanup "$TEST_HOME"
 
-    [[ "$status" -eq 1 ]]
-    [[ -f "${TEST_HOME}/marker" ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ -f "${TEST_HOME}/marker" ]] || false
 }
 
 @test "cleanup rejects a path that escapes through dotdot" {
@@ -45,8 +45,8 @@ run_cleanup() {
 
     run_cleanup "${TEST_HOME}/inside/../../outside"
 
-    [[ "$status" -eq 1 ]]
-    [[ -f "${outside}/marker" ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ -f "${outside}/marker" ]] || false
 }
 
 @test "cleanup rejects a path with an external symlink ancestor" {
@@ -57,8 +57,8 @@ run_cleanup() {
 
     run_cleanup "${TEST_HOME}/external/Downloads"
 
-    [[ "$status" -eq 1 ]]
-    [[ -f "${outside}/Downloads/marker" ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ -f "${outside}/Downloads/marker" ]] || false
 }
 
 @test "cleanup rejects a leaf symlink" {
@@ -69,8 +69,8 @@ run_cleanup() {
 
     run_cleanup "${TEST_HOME}/Downloads"
 
-    [[ "$status" -eq 1 ]]
-    [[ -f "${actual_downloads}/marker" ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ -f "${actual_downloads}/marker" ]] || false
 }
 
 # A trailing separator or terminal "/." makes `[[ -L ]]` test the target
@@ -95,10 +95,10 @@ EOF
         FIND_ARGUMENTS="$find_arguments" \
         bash "$EMPTY_DOWNLOADS"
 
-    [[ "$status" -eq 1 ]]
-    [[ ! -e "$find_arguments" ]]
-    [[ "$(cat "${actual_downloads}/marker")" == "keep" ]]
-    [[ ! -e "${actual_downloads}/README_folder_is_cleared_on_login.txt" ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ ! -e "$find_arguments" ]] || false
+    [[ "$(cat "${actual_downloads}/marker")" == "keep" ]] || false
+    [[ ! -e "${actual_downloads}/README_folder_is_cleared_on_login.txt" ]] || false
 }
 
 @test "cleanup rejects a leaf symlink with a trailing slash" {
@@ -120,24 +120,24 @@ EOF
 
     run_cleanup "${downloads}/"
 
-    [[ "$status" -eq 0 ]]
-    [[ -d "$downloads" ]]
-    [[ ! -e "${downloads}/nested" ]]
-    [[ -f "${downloads}/README_folder_is_cleared_on_login.txt" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -d "$downloads" ]] || false
+    [[ ! -e "${downloads}/nested" ]] || false
+    [[ -f "${downloads}/README_folder_is_cleared_on_login.txt" ]] || false
 }
 
 @test "cleanup rejects the filesystem root" {
     run_cleanup "/"
 
-    [[ "$status" -eq 1 ]]
-    [[ "$output" == *"Unsafe DOWNLOAD_DIR"* ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"Unsafe DOWNLOAD_DIR"* ]] || false
 }
 
 @test "cleanup succeeds when Downloads is absent" {
     run_cleanup "${TEST_HOME}/Downloads"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == *"Downloads directory not found"* ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == *"Downloads directory not found"* ]] || false
 }
 
 @test "cleanup prevents mounted-filesystem traversal" {
@@ -157,6 +157,6 @@ EOF
         FIND_ARGUMENTS="$find_arguments" \
         bash "$EMPTY_DOWNLOADS"
 
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     grep -Fxq -- '-xdev' "$find_arguments"
 }

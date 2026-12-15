@@ -23,8 +23,8 @@ load test_helper
         XDG_DOCUMENTS_DIR="$configured_root" \
         "$SCRIPT_DIR/jd-read.sh" 21.10 --porcelain
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "$configured_jdex/21.10.md" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "$configured_jdex/21.10.md" ]] || false
 }
 
 @test "explicit root and JDex overrides beat the XDG config" {
@@ -48,8 +48,8 @@ load test_helper
         JD_CONFIG="$config_path" \
         "$SCRIPT_DIR/jd-read.sh" 21.10 --porcelain
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "$JDEX_PATH/21.10.md" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "$JDEX_PATH/21.10.md" ]] || false
 }
 
 @test "derived XDG defaults are not exported to child processes" {
@@ -62,6 +62,6 @@ load test_helper
         bash -c 'source "$1"; env | grep -E "^(XDG_CONFIG_HOME|XDG_DOCUMENTS_DIR)="' \
         bash "$SCRIPT_DIR/jd-lib.sh"
 
-    [[ "$status" -eq 1 ]]
-    [[ -z "$output" ]]
+    [[ "$status" -eq 1 ]] || false
+    [[ -z "$output" ]] || false
 }

@@ -23,8 +23,8 @@ teardown() {
             printf "%s" "$PROMPT_COMMAND"
         ' _ "$HISTORY_SCRIPT" "$PROMPT_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "build_prompt; history -a; third_party_hook" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "build_prompt; history -a; third_party_hook" ]] || false
 }
 
 @test "Bash prompt preserves status and third-party hooks" {
@@ -44,7 +44,7 @@ teardown() {
             printf "%s\n%s" "$third_party_count" "$PS1"
         ' _ "$HISTORY_SCRIPT" "$PROMPT_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "${lines[0]}" == "1" ]]
-    [[ "${lines[1]}" == *"exit: 1"* ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "${lines[0]}" == "1" ]] || false
+    [[ "${lines[1]}" == *"exit: 1"* ]] || false
 }

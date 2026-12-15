@@ -26,8 +26,8 @@ run_xdg() {
         bash -c 'source "$1"; find "$HOME" -mindepth 1 -print -quit' \
         _ "$XDG_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ -z "$output" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -z "$output" ]] || false
 }
 
 @test "Bash and Zsh receive identical XDG declarations" {
@@ -45,7 +45,7 @@ run_xdg() {
                 "$XDG_STATE_HOME" "$XDG_CACHE_HOME" "$IPYTHONDIR" \
                 "$GIMP2_DIRECTORY" "$GNUPGHOME"
         ' _ "$XDG_SCRIPT"
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
     bash_output="$output"
 
     run env \
@@ -63,15 +63,15 @@ run_xdg() {
                 "$GIMP2_DIRECTORY" "$GNUPGHOME"
         ' _ "$XDG_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "$bash_output" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "$bash_output" ]] || false
 }
 
 @test "shell startup leaves missing ripgrep config unset" {
     run_xdg
 
-    [[ "$status" -eq 0 ]]
-    [[ -z "$output" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -z "$output" ]] || false
 }
 
 @test "shell startup exports an existing ripgrep config" {
@@ -80,8 +80,8 @@ run_xdg() {
 
     run_xdg
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "x" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "x" ]] || false
 }
 
 @test "shell reload clears a removed default ripgrep config" {
@@ -95,8 +95,8 @@ run_xdg() {
         bash -c 'source "$1"; rm "$2"; source "$1"; printf "%s" "${RIPGREP_CONFIG_PATH+x}"' \
         _ "$XDG_SCRIPT" "${TEST_HOME}/.config/ripgrep/config"
 
-    [[ "$status" -eq 0 ]]
-    [[ -z "$output" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ -z "$output" ]] || false
 }
 
 @test "shell startup preserves a custom ripgrep config path" {
@@ -108,6 +108,6 @@ run_xdg() {
         bash -c 'source "$1"; printf "%s" "$RIPGREP_CONFIG_PATH"' \
         _ "$XDG_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "${TEST_HOME}/custom-ripgrep.conf" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "${TEST_HOME}/custom-ripgrep.conf" ]] || false
 }

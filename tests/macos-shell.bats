@@ -16,8 +16,8 @@ teardown() {
         print -r -- "$CFLAGS"
     ' _ "$MACOS_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "-falign-functions=8 -O2 -g" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "-falign-functions=8 -O2 -g" ]] || false
 }
 
 @test "macOS compiler flags collapse existing duplicates" {
@@ -25,16 +25,16 @@ teardown() {
         CFLAGS='-O2 -falign-functions=8 -g -falign-functions=8' \
         zsh -f -c 'source "$1"; print -r -- "$CFLAGS"' _ "$MACOS_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "-falign-functions=8 -O2 -g" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "-falign-functions=8 -O2 -g" ]] || false
 }
 
 @test "non-macOS compiler flags remain unchanged" {
     run env PATH=/usr/bin:/bin PLATFORM=linux CFLAGS='-O2 -g' \
         zsh -f -c 'source "$1"; print -r -- "$CFLAGS"' _ "$MACOS_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == "-O2 -g" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == "-O2 -g" ]] || false
 }
 
 @test "Homebrew without optional libraries does not export nonexistent paths" {
@@ -43,10 +43,10 @@ teardown() {
         set -e
         brew() { print -r -- "$BREW_PREFIX"; }
         source "$1"
-        [[ -z "${OPENBLAS-}${HDF5_DIR-}${LLVM_CONFIG-}" ]]
+        [[ -z "${OPENBLAS-}${HDF5_DIR-}${LLVM_CONFIG-}" ]] || false
     ' _ "$MACOS_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
 }
 
 @test "installed Homebrew libraries fill only unset environment overrides" {
@@ -58,12 +58,12 @@ teardown() {
         set -e
         brew() { print -r -- "$BREW_PREFIX"; }
         source "$1"
-        [[ "$OPENBLAS" == /custom/openblas ]]
-        [[ "$HDF5_DIR" == "$BREW_PREFIX/opt/hdf5" ]]
-        [[ "$LLVM_CONFIG" == "$BREW_PREFIX/opt/llvm/bin/llvm-config" ]]
+        [[ "$OPENBLAS" == /custom/openblas ]] || false
+        [[ "$HDF5_DIR" == "$BREW_PREFIX/opt/hdf5" ]] || false
+        [[ "$LLVM_CONFIG" == "$BREW_PREFIX/opt/llvm/bin/llvm-config" ]] || false
     ' _ "$MACOS_SCRIPT"
 
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
 }
 
 @test "Bash startup profiler produces a complete log with native utilities" {
@@ -73,12 +73,12 @@ teardown() {
         bash --noprofile --norc -c 'source "$1"; test -s "$BASHTRACELOG"; cat "$BASHTRACELOG"' \
         _ "${BATS_TEST_DIRNAME}/../bash/bashrc.profiler"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == *"startup-marker"* ]]
-    [[ "$output" == *"+ echo startup-marker"* ]]
-    [[ "$output" == *"+ set +x"* ]]
-    [[ "$output" != *"not a child"* ]]
-    [[ "$output" != *"illegal option"* ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == *"startup-marker"* ]] || false
+    [[ "$output" == *"+ echo startup-marker"* ]] || false
+    [[ "$output" == *"+ set +x"* ]] || false
+    [[ "$output" != *"not a child"* ]] || false
+    [[ "$output" != *"illegal option"* ]] || false
 }
 
 @test "Bash startup profiler still loads the shell when Python is unavailable" {
@@ -88,9 +88,9 @@ teardown() {
         /bin/bash --noprofile --norc -c 'source "$1"' \
         _ "${BATS_TEST_DIRNAME}/../bash/bashrc.profiler"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == *"requires python3"* ]]
-    [[ "$output" == *"startup-marker"* ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == *"requires python3"* ]] || false
+    [[ "$output" == *"startup-marker"* ]] || false
 }
 
 @test "Bash startup profiler completes while a startup background process is alive" {
@@ -128,5 +128,5 @@ finally:
     process.communicate()
 PYTEST
 
-    [[ "$status" -eq 0 ]]
+    [[ "$status" -eq 0 ]] || false
 }

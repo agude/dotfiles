@@ -42,9 +42,9 @@ sentinels() {
 @test "a successful integration run leaves the outer checkout untouched" {
     run "${OUTER}/tests/integration.sh"
 
-    [[ "$status" -eq 0 ]]
-    [[ "$output" == *"Integration test passed."* ]]
-    [[ "$(sentinels)" == "$SENTINELS_BEFORE" ]]
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == *"Integration test passed."* ]] || false
+    [[ "$(sentinels)" == "$SENTINELS_BEFORE" ]] || false
 }
 
 @test "a failed integration run leaves the outer checkout untouched" {
@@ -54,7 +54,7 @@ sentinels() {
 
     run "${OUTER}/tests/integration.sh"
 
-    [[ "$status" -ne 0 ]]
-    [[ "$output" != *"Integration test passed."* ]]
-    [[ "$(sentinels)" == "$SENTINELS_BEFORE" ]]
+    [[ "$status" -ne 0 ]] || false
+    [[ "$output" != *"Integration test passed."* ]] || false
+    [[ "$(sentinels)" == "$SENTINELS_BEFORE" ]] || false
 }
