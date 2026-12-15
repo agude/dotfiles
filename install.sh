@@ -6,9 +6,12 @@
 # Phases:
 #   1. Helpers     — utility functions (link, ensure_real_dir, etc.)
 #   2. Arguments   — parse --profile / --help
-#   3. Profile     — load, source XDG, and validate the active profile
+#   3. Validate    — resolve the profile in memory, then validate it, its
+#                    groups and the link map; nothing is written before
+#                    this phase passes
 #   4. Install     — create symlinks and run setup tasks
-#   5. Cleanup     — diff old manifest against new, remove stale links
+#   5. Cleanup     — diff old manifest against new, remove stale links,
+#                    then persist the manifest and profile
 #   6. Summary     — report what changed
 
 # Exit immediately if a command exits with a non-zero status.
@@ -352,6 +355,21 @@ run() {
     fi
 }
 
+# Replace a state file with one line per remaining argument. The content is
+# written to a temporary sibling and renamed over the file, so a failed
+# write never leaves it truncated.
+write_state_file() {
+    local path="$1"
+    local temporary="${1}.dotfiles-tmp.$$"
+    shift
+    if [[ $# -gt 0 ]]; then
+        printf '%s\n' "$@" > "$temporary"
+    else
+        : > "$temporary"
+    fi
+    mv "$temporary" "$path"
+}
+
 # ============================================================================
 # Phase 2: Arguments
 # ============================================================================
@@ -402,31 +420,29 @@ while [[ $# -gt 0 ]]; do
 done
 
 # ============================================================================
-# Phase 3: Load and Validate Profile
+# Phase 3: Resolve and Validate
 # ============================================================================
 
 PROFILE_FILE="${DOTFILES_DIR}/.active-profile"
 
-# --profile flag overrides and persists the active profile.
-# With --show, the override is ephemeral (inspect without side effects).
+# Resolve the profile in memory. A chosen profile is saved only after the
+# install succeeds (Phase 5), so a run that fails validation leaves the
+# previous profile in place. --show never prompts or saves.
+SAVE_PROFILE=false
 if [[ -n "${OVERRIDE_PROFILE}" ]]; then
-    if [[ ! -f "${PROFILES_DIR}/${OVERRIDE_PROFILE}.sh" ]]; then
-        echo "Error: Profile '${OVERRIDE_PROFILE}' not found in ${PROFILES_DIR}/" >&2
+    ACTIVE_PROFILE="${OVERRIDE_PROFILE}"
+    $SHOW_ONLY || SAVE_PROFILE=true
+elif [[ -f "${PROFILE_FILE}" ]]; then
+    ACTIVE_PROFILE=""
+    read -r ACTIVE_PROFILE < "${PROFILE_FILE}" || true
+    if [[ -z "${ACTIVE_PROFILE}" ]]; then
+        echo "Error: .active-profile is empty. Delete it and re-run, or use --profile NAME." >&2
         exit 1
     fi
-    if ! $SHOW_ONLY; then
-        if ! $DRY_RUN; then
-            echo "${OVERRIDE_PROFILE}" > "${PROFILE_FILE}"
-            echo "  -> Saved profile '${OVERRIDE_PROFILE}' to .active-profile"
-        else
-            echo "  [dry-run] Would save profile '${OVERRIDE_PROFILE}' to .active-profile"
-        fi
-    fi
-    ACTIVE_PROFILE="${OVERRIDE_PROFILE}"
-fi
-
-# First-run prompt: if no .active-profile exists and --profile wasn't given.
-if [[ -z "${ACTIVE_PROFILE:-}" ]] && [[ ! -f "${PROFILE_FILE}" ]]; then
+elif $SHOW_ONLY; then
+    echo "No active profile saved; showing the 'default' profile."
+    ACTIVE_PROFILE="default"
+else
     echo "No active profile found. Available profiles:"
     echo
     for p in "${PROFILES_DIR}/"*.sh; do
@@ -436,30 +452,16 @@ if [[ -z "${ACTIVE_PROFILE:-}" ]] && [[ ! -f "${PROFILE_FILE}" ]]; then
     echo
     if [[ -t 0 ]]; then
         read -rp "Enter profile name [default]: " chosen_profile
-        chosen_profile="${chosen_profile:-default}"
+        ACTIVE_PROFILE="${chosen_profile:-default}"
     else
         echo "  -> Non-interactive session detected, using 'default' profile."
-        chosen_profile="default"
+        ACTIVE_PROFILE="default"
     fi
-    if [[ ! -f "${PROFILES_DIR}/${chosen_profile}.sh" ]]; then
-        echo "Error: Profile '${chosen_profile}' not found in ${PROFILES_DIR}/" >&2
-        exit 1
-    fi
-    if ! $DRY_RUN; then
-        echo "${chosen_profile}" > "${PROFILE_FILE}"
-        echo "  -> Saved profile '${chosen_profile}' to .active-profile"
-    else
-        echo "  [dry-run] Would save profile '${chosen_profile}' to .active-profile"
-    fi
-    ACTIVE_PROFILE="${chosen_profile}"
+    SAVE_PROFILE=true
 fi
 
-if [[ -z "${ACTIVE_PROFILE:-}" ]]; then
-    read -r ACTIVE_PROFILE < "${PROFILE_FILE}"
-fi
-
-if [[ -z "${ACTIVE_PROFILE}" ]]; then
-    echo "Error: .active-profile is empty. Delete it and re-run, or use --profile NAME." >&2
+if [[ ! -f "${PROFILES_DIR}/${ACTIVE_PROFILE}.sh" ]]; then
+    echo "Error: Profile '${ACTIVE_PROFILE}' not found in ${PROFILES_DIR}/" >&2
     exit 1
 fi
 
@@ -468,13 +470,8 @@ echo "› Active profile: ${ACTIVE_PROFILE} (change with --profile NAME)"
 # shellcheck disable=SC1091
 source "${PROFILES_DIR}/default.sh"
 if [[ "${ACTIVE_PROFILE}" != "default" ]]; then
-    PROFILE_OVERLAY="${PROFILES_DIR}/${ACTIVE_PROFILE}.sh"
-    if [[ ! -f "${PROFILE_OVERLAY}" ]]; then
-        echo "Error: Profile file '${PROFILE_OVERLAY}' does not exist." >&2
-        exit 1
-    fi
     # shellcheck disable=SC1090
-    source "${PROFILE_OVERLAY}"
+    source "${PROFILES_DIR}/${ACTIVE_PROFILE}.sh"
 fi
 
 # Source XDG base-directory declarations for XDG_CONFIG_HOME and friends.
@@ -824,12 +821,16 @@ if [[ ${#OLD_MANIFEST[@]} -gt 0 ]]; then
     unset _found
 fi
 
-# Write the new manifest for the next run (skip in dry-run mode).
-if ! $DRY_RUN; then
-    if [[ ${#MANAGED_LINKS[@]} -gt 0 ]]; then
-        printf '%s\n' "${MANAGED_LINKS[@]}" > "$MANIFEST_FILE"
-    else
-        : > "$MANIFEST_FILE"
+# Persist state for the next run only after the install has succeeded.
+if $DRY_RUN; then
+    if $SAVE_PROFILE; then
+        echo "  [dry-run] Would save profile '${ACTIVE_PROFILE}' to .active-profile"
+    fi
+else
+    write_state_file "$MANIFEST_FILE" ${MANAGED_LINKS[@]+"${MANAGED_LINKS[@]}"}
+    if $SAVE_PROFILE; then
+        write_state_file "$PROFILE_FILE" "$ACTIVE_PROFILE"
+        echo "  -> Saved profile '${ACTIVE_PROFILE}' to .active-profile"
     fi
 fi
 

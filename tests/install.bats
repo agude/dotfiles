@@ -128,6 +128,9 @@ assert_single_result() {
     [[ -L "${TEST_HOME}/.fixture-link" ]] || false
     [[ "$(readlink "${TEST_HOME}/.fixture-link")" == "${FIXTURE_REPOSITORY}/fixture/source" ]] || false
     grep -Fxq "${TEST_HOME}/.fixture-link" "${FIXTURE_REPOSITORY}/.link-manifest"
+    [[ "$(<"${FIXTURE_REPOSITORY}/.active-profile")" == "default" ]] || false
+    run find "$FIXTURE_REPOSITORY" -maxdepth 1 -name '*.dotfiles-tmp.*'
+    [[ -z "$output" ]] || false
 }
 
 @test "installer is idempotent" {
@@ -558,4 +561,75 @@ EOF
     run_installer --profile deployment
     [[ "$status" -eq 0 ]] || false
     [[ ! -e "${TEST_HOME}/Library/Application Support/Firefox" ]] || false
+}
+
+# Type, mode and content of every path under a root, without following links.
+tree_state() {
+    local root="$1"
+    (
+        cd "$root"
+        find . -print | LC_ALL=C sort | while IFS= read -r path; do
+            if [[ -L "$path" ]]; then
+                printf '%s link %s\n' "$path" "$(readlink "$path")"
+            elif [[ -d "$path" ]]; then
+                printf '%s dir %s\n' "$path" "$(ls -lnd "$path" | cut -c1-10)"
+            else
+                printf '%s file %s %s\n' "$path" "$(ls -ln "$path" | cut -c1-10)" \
+                    "$(cksum < "$path")"
+            fi
+        done
+    )
+}
+
+install_state() {
+    local name
+    for name in .active-profile .link-manifest; do
+        if [[ -e "${FIXTURE_REPOSITORY}/${name}" ]]; then
+            printf '%s: %s\n' "$name" "$(cksum < "${FIXTURE_REPOSITORY}/${name}")"
+        else
+            printf '%s: absent\n' "$name"
+        fi
+    done
+    tree_state "$TEST_HOME"
+}
+
+@test "show without a saved profile reports the default and saves nothing" {
+    run_installer --show < /dev/null
+
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" == *"Profile: default"* ]] || false
+    [[ "$output" != *"Saved profile"* ]] || false
+    [[ ! -e "${FIXTURE_REPOSITORY}/.active-profile" ]] || false
+    [[ ! -e "${FIXTURE_REPOSITORY}/.link-manifest" ]] || false
+    [[ ! -e "${TEST_HOME}/.fixture-link" ]] || false
+}
+
+@test "failed link-map validation keeps the previous profile, manifest and home" {
+    run_installer --profile disabled
+    [[ "$status" -eq 0 ]] || false
+    run_installer --profile default
+    [[ "$status" -eq 0 ]] || false
+    printf '${HOME}/.invalid-link | fixture/source | typo\n' >> \
+        "${FIXTURE_REPOSITORY}/links.conf"
+    before="$(install_state)"
+
+    run_installer --profile disabled
+
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"unknown group 'typo'"* ]] || false
+    [[ "$(install_state)" == "$before" ]] || false
+    [[ "$(cat "${FIXTURE_REPOSITORY}/.active-profile")" == "default" ]] || false
+}
+
+@test "failed script-name validation keeps the previous profile" {
+    run_installer --profile default
+    [[ "$status" -eq 0 ]] || false
+    printf '#!/usr/bin/env bash\n' > "${FIXTURE_REPOSITORY}/bin/report.sh"
+    printf '#!/usr/bin/env python3\n' > "${FIXTURE_REPOSITORY}/bin/report.py"
+    before="$(install_state)"
+
+    run_installer --profile scripts
+
+    [[ "$status" -ne 0 ]] || false
+    [[ "$(install_state)" == "$before" ]] || false
 }

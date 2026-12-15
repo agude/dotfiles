@@ -267,8 +267,8 @@ def test_install_transitions(tmp_path: Path, transition: str, mode: str) -> None
 # the fixture's copy of install.sh and requires the model to reject it.
 PLANTED = {
     "manifest-drops-first-link": (
-        'printf \'%s\\n\' "${MANAGED_LINKS[@]}" > "$MANIFEST_FILE"',
-        'printf \'%s\\n\' "${MANAGED_LINKS[@]:1}" > "$MANIFEST_FILE"'),
+        'write_state_file "$MANIFEST_FILE" ${MANAGED_LINKS[@]+"${MANAGED_LINKS[@]}"}',
+        'write_state_file "$MANIFEST_FILE" ${MANAGED_LINKS[@]+"${MANAGED_LINKS[@]:1}"}'),
 }
 
 
