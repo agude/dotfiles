@@ -305,21 +305,31 @@ class PublishTests(unittest.TestCase):
                       if path.name not in {'.agents', '.claude', 'AGENTS.md'})
 
     def test_partial_seed_write_leaves_no_file_and_retry_seeds_template(self):
-        original = module.shutil.copyfileobj
+        original_seed = module.seed
+        seeded = []
 
         def write_partially(source, destination, *args, **kwargs):
             destination.write(source.read(4))
             destination.flush()
             raise OSError('simulated write failure')
 
-        with patch.object(module.shutil, 'copyfileobj', write_partially):
+        # Inject the failure only while seed() runs, so it cannot fire while
+        # the skill snapshot is copied.
+        def seed_with_partial_write(template, destination):
+            seeded.append(destination)
+            with patch.object(module.shutil, 'copyfileobj', write_partially):
+                return original_seed(template, destination)
+
+        with patch.object(module, 'seed', seed_with_partial_write):
             with self.assertRaisesRegex(OSError, 'simulated write failure'):
                 self.publish()
+        self.assertEqual(len(seeded), 1)
+        self.assertEqual((self.destination / 'SKILL.md').read_text(), 'version one')
+        self.assertEqual((self.claude_destination / 'SKILL.md').read_text(), 'version one')
         self.assertFalse(os.path.lexists(self.documents / 'AGENTS.md'))
         self.assertEqual(self.leftovers(), [])
 
-        with patch.object(module.shutil, 'copyfileobj', original):
-            self.publish()
+        self.publish()
         self.assertEqual((self.documents / 'AGENTS.md').read_text(), 'Template AGENTS.md')
         self.assertEqual(self.leftovers(), [])
 
