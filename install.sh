@@ -290,7 +290,8 @@ link_skills() {
     ensure_real_dir "$skills_dir"
     for skill_dir in "${DOTFILES_DIR}/llm/skills/"*/; do
         [[ -d "$skill_dir" ]] || continue
-        skill_name="$(basename "$skill_dir")"
+        skill_name="${skill_dir%/}"
+        skill_name="${skill_name##*/}"
         link "${skills_dir}/${skill_name}" "llm/skills/${skill_name}"
     done
 }

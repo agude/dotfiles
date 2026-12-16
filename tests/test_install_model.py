@@ -290,6 +290,7 @@ def run_transition(world: World, transition: str, mode: str) -> None:
     first_profile = "disabled" if transition == "enable" else "default"
     before_first = snapshot(world.home, world.outside)
     world.run("--profile", first_profile)
+    assert repository_state(world)[".active-profile"] == first_profile + "\n"
     after_first = snapshot(world.home, world.outside)
     check_no_destruction(world, before_first, after_first)
     check_backups(world, before_first, after_first)
@@ -315,6 +316,7 @@ def run_transition(world: World, transition: str, mode: str) -> None:
         return
     check_no_destruction(world, before, after)
     check_backups(world, before, after)
+    assert repository_state(world)[".active-profile"] == second_profile + "\n"
     new_manifest = world.manifest()
     new_model = expected_manifest(world, rows, enabled=second_profile == "default")
     assert new_manifest == new_model

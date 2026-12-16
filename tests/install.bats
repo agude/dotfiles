@@ -720,3 +720,90 @@ install_state() {
         [[ "$(cat "${TEST_HOME}/${host}/skills/local-skill/SKILL.md")" == "local" ]] || false
     done
 }
+
+@test "installer reads rows after comments and blank lines" {
+    cat > "${FIXTURE_REPOSITORY}/links.conf" <<'EOF'
+# Leading comment
+
+    # Indented comment
+${HOME}/.fixture-link | fixture/source | fixture
+
+# Group lists may contain spaces after commas.
+${HOME}/.listed-link | fixture/source | vim, fixture
+EOF
+
+    run_installer --profile default
+
+    [[ "$status" -eq 0 ]] || false
+    [[ "$(readlink "${TEST_HOME}/.fixture-link")" == "${FIXTURE_REPOSITORY}/fixture/source" ]] || false
+    [[ "$(readlink "${TEST_HOME}/.listed-link")" == "${FIXTURE_REPOSITORY}/fixture/source" ]] || false
+}
+
+@test "installer rejects a row with an extra field" {
+    printf '${HOME}/.extra-link | fixture/source | fixture | extra\n' >> \
+        "${FIXTURE_REPOSITORY}/links.conf"
+    before="$(install_state)"
+
+    run_installer --profile default
+
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"links.conf:5: expected 'target | source | groups'"* ]] || false
+    [[ "$(install_state)" == "$before" ]] || false
+}
+
+@test "installer reports every invalid link-map row" {
+    cat >> "${FIXTURE_REPOSITORY}/links.conf" <<'EOF'
+${HOME}/.incomplete | fixture/source
+${HOME}/.unknown | fixture/source | typo
+${HOME}/.empty | ${CLAUDE_SETTINGS_REL} | fixture
+${HOME}/.fixture-link | fixture/source | fixture
+${HOME}/.incomplete-again | fixture/source
+EOF
+
+    run_installer --profile default
+
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"links.conf:5: expected"* ]] || false
+    [[ "$output" == *"links.conf:6: unknown group 'typo'"* ]] || false
+    [[ "$output" == *"links.conf:7: source expands to an empty path"* ]] || false
+    [[ "$output" == *"links.conf:8: duplicate destination"* ]] || false
+    [[ "$output" == *"links.conf:9: expected"* ]] || false
+}
+
+@test "installer detects duplicate destinations with spaces and brackets" {
+    cat > "${FIXTURE_REPOSITORY}/links.conf" <<'EOF'
+${HOME}/dir [1]/link | fixture/source | fixture
+${HOME}/other/link | fixture/source | fixture
+${HOME}/dir [1]/link | fixture/source | fixture
+EOF
+
+    run_installer --profile default
+
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"links.conf:3: duplicate destination ${TEST_HOME}/dir [1]/link (also line 1)"* ]] || false
+}
+
+@test "a dry run after an install reports no changes" {
+    run_installer --profile default
+    [[ "$status" -eq 0 ]] || false
+
+    run_installer --dry-run
+
+    [[ "$status" -eq 0 ]] || false
+    [[ "$output" != *"[dry-run]"* ]] || false
+}
+
+@test "skills reach hosts under a HOME with spaces" {
+    home="${TEST_ROOT}/home dir [1]"
+    mkdir -p "${FIXTURE_REPOSITORY}/llm/skills/new-skill" "$home"
+    printf 'skill\n' > "${FIXTURE_REPOSITORY}/llm/skills/new-skill/SKILL.md"
+
+    run env HOME="$home" XDG_CONFIG_HOME="${home}/.config" PATH="${TEST_BIN}:${PATH}" \
+        bash "${FIXTURE_REPOSITORY}/install.sh" --profile codex
+
+    [[ "$status" -eq 0 ]] || false
+    for host in .claude .agents; do
+        [[ "$(readlink "${home}/${host}/skills/new-skill")" == \
+           "${FIXTURE_REPOSITORY}/llm/skills/new-skill" ]] || false
+    done
+}

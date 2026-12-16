@@ -261,6 +261,25 @@ def test_install_local_config_replaces_foreign_parent_first(world: Path) -> None
     assert target.stat().st_mode & 0o777 == 0o600
 
 
+@pytest.mark.parametrize("child", [True, False], ids=["child-present", "child-absent"])
+def test_install_local_config_dry_run_with_foreign_parent(world: Path, child: bool) -> None:
+    if child:
+        target, _ = foreign_parent_with_child(world, "external edits\n")
+    else:
+        (world / "outside/parent").mkdir()
+        target = world / "home" / "conf dir [x]" / "target file"
+        target.parent.symlink_to(world / "outside/parent")
+    source = world / "dot files [1]/config/template"
+    before = tree(world)
+    result = call(world, "install_local_config", str(target), str(source), dry_run=True)
+    assert result.returncode == 0, result.stderr
+    assert tree(world) == before
+    lines = result.stdout.splitlines()
+    assert lines.count(f"  [dry-run] cp {source} {target}") == 1, result.stdout
+    assert lines.count(f"  [dry-run] chmod 600 {target}") == 1, result.stdout
+    assert "Migrating" not in result.stdout and "foreign" not in result.stderr
+
+
 def test_install_local_config_skips_missing_template(world: Path) -> None:
     target = place(world, "absent")
     before = tree(world)
@@ -306,6 +325,15 @@ def test_link_rejects_empty_source(world: Path) -> None:
     assert result.returncode == 1
     assert "empty source" in result.stderr
     assert not (world / "home/target").exists()
+    assert (world / "manifest.out").read_text() == "\n"
+
+
+def test_link_skips_missing_source(world: Path) -> None:
+    target = world / "home/missing [z]"
+    result = call(world, "link", str(target), "config/missing")
+    assert result.returncode == 0, result.stderr
+    assert "source does not exist" in result.stderr
+    assert not os.path.lexists(target)
     assert (world / "manifest.out").read_text() == "\n"
 
 

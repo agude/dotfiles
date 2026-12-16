@@ -168,8 +168,8 @@ def publish_exclusively(temporary, destination):
         os.rename(temporary, destination)
     else:
         # POSIX rename replaces; a hard link fails when the name exists.
+        # seed() removes the temporary name afterwards.
         os.link(temporary, destination)
-        os.unlink(temporary)
 
 
 def seed(template, destination):

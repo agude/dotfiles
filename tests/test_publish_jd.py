@@ -294,6 +294,12 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(module.fingerprint(self.destination),
                          module.fingerprint(self.claude_destination))
 
+    def test_missing_workspace_template_seeds_nothing(self):
+        (module.WORKSPACE / 'AGENTS.md').unlink()
+        lines = self.publish_output()
+        self.assertFalse(os.path.lexists(self.documents / 'AGENTS.md'))
+        self.assertFalse(any(line.startswith('Seed') for line in lines), lines)
+
     def leftovers(self):
         return sorted(path.name for path in self.documents.iterdir()
                       if path.name not in {'.agents', '.claude', 'AGENTS.md'})

@@ -6,25 +6,25 @@
 
 [[survivor]]
 target = "publish"
-key = "publish_target|string|8d7a225212|'publish-jd-' -> 'XXpublish-jd-XX'"
+key = "publish|string|8d7a225212|'publish-jd-' -> 'XXpublish-jd-XX'"
 reason = "equivalent"
 note = "The snapshot directory's name prefix is never observed; only its contents are copied."
 
 [[survivor]]
 target = "publish"
-key = "publish_target|string|719e355a6c|'johnny-decimal' -> 'XXjohnny-decimalXX'"
+key = "publish|string|719e355a6c|'johnny-decimal' -> 'XXjohnny-decimalXX'"
 reason = "equivalent"
 note = "The snapshot subdirectory name is never observed; only its contents are fingerprinted and copied."
 
 [[survivor]]
 target = "publish"
-key = "publish_target|constant|0faf3d4c0f|2 -> 1"
+key = "build_snapshot|constant|0faf3d4c0f|2 -> 1"
 reason = "equivalent"
 note = "Manifest indentation does not change the JSON value that validate_destination() compares."
 
 [[survivor]]
 target = "publish"
-key = "publish_target|constant|0faf3d4c0f|2 -> 3"
+key = "build_snapshot|constant|0faf3d4c0f|2 -> 3"
 reason = "equivalent"
 note = "Manifest indentation does not change the JSON value that validate_destination() compares."
 
@@ -54,21 +54,9 @@ note = "argparse help text."
 
 [[survivor]]
 target = "install"
-key = "_normalize_path|quoting|3752f8b186|unquote variable"
-reason = "equivalent"
-note = "Bash 4.4 and later do not word-split a here-string, so unquoting changes nothing under the mutation Bash; the quotes stay for Bash 3.2."
-
-[[survivor]]
-target = "install"
 key = "_place_link|test-flag|de7d1a666b|'-L' -> '-e'"
 reason = "equivalent"
 note = "The source is validated to exist, so a link equal to it is never dangling and -L and -e agree."
-
-[[survivor]]
-target = "install"
-key = "install_local_config|statement|06d3d9b206|delete return#3"
-reason = "equivalent"
-note = "After migration the target exists, so falling through reaches the [[ -e ]] check and returns 0 as well."
 
 [[survivor]]
 target = "install"
@@ -93,18 +81,6 @@ target = "install"
 key = "any_group_enabled|quoting|eeec64dd5d|unquote variable"
 reason = "equivalent"
 note = "g is a single trimmed word from the loop, so quoting it cannot change install_group's argument."
-
-[[survivor]]
-target = "install"
-key = "cleanup|compare|d0327012af|'-gt' -> '-ge'"
-reason = "equivalent"
-note = "Under Bash 4 and later an empty array expands to nothing; the -gt 0 guard exists for Bash 3.2's set -u, which the Bash 3.2 CI job exercises."
-
-[[survivor]]
-target = "install"
-key = "cleanup|compare|ceb912ab95|'-gt' -> '-ge'"
-reason = "equivalent"
-note = "Same Bash 3.2 empty-array guard as the manifest loop above."
 
 [[survivor]]
 target = "install"
@@ -357,3 +333,105 @@ target = "jd"
 key = "parser|string|068f04ca02|'note text; required outside an interactive terminal' -> 'XXnote text; required outside an interactive terminalXX'"
 reason = "message-only"
 note = "argparse help, description or metavar text."
+
+[[survivor]]
+target = "publish"
+key = "publish_exclusively|string|9c018c6a85|'nt' -> 'XXntXX'"
+reason = "unreachable-on-supported-input"
+note = "The mutation host is POSIX, where os.name is never 'nt' or 'XXntXX'; the jd-windows CI job runs the same tests on the nt branch."
+
+[[survivor]]
+target = "publish"
+key = "publish_exclusively|statement|bb5b22b32c|delete call statement"
+reason = "unreachable-on-supported-input"
+note = "os.rename is the Windows branch; the POSIX mutation host never runs it. The jd-windows CI job does."
+
+[[survivor]]
+target = "install"
+key = "install_local_config|statement|06d3d9b206|delete return#4"
+reason = "equivalent"
+note = "After a migration the target is a regular file, or in a dry run a link to an existing file; either way the following -e test returns."
+
+[[survivor]]
+target = "install"
+key = "install_local_config|quoting|e80a77a677|unquote variable"
+reason = "equivalent"
+note = "This cp runs only in a dry run, where run echoes its arguments joined by spaces, so word splitting is invisible."
+
+[[survivor]]
+target = "install"
+key = "install_local_config|quoting|e80a77a677|unquote variable#2"
+reason = "equivalent"
+note = "This cp runs only in a dry run, where run echoes its arguments joined by spaces, so word splitting is invisible."
+
+[[survivor]]
+target = "install"
+key = "install_local_config|quoting|e3a9ac5d8f|unquote variable"
+reason = "equivalent"
+note = "This chmod runs only in a dry run, where run echoes its arguments joined by spaces, so word splitting is invisible."
+
+[[survivor]]
+target = "install"
+key = "_ensure_real_parent|test-flag|8b6cf21ada|'-d' -> '-e'"
+reason = "equivalent"
+note = "A parent that exists but is not a directory fails the install either way: mkdir -p in ensure_real_dir, or the later ln or cp."
+
+[[survivor]]
+target = "install"
+key = "link_skills|loop|8e174adca8|'continue' -> 'break'"
+reason = "equivalent"
+note = "The glob ends in a slash, so it yields directories or, with no match, the single literal pattern; breaking out of a one-element loop is the same as continuing."
+
+[[survivor]]
+target = "install"
+key = "link_skills|test-flag|8e174adca8|'-d' -> '-e'"
+reason = "equivalent"
+note = "The glob ends in a slash, so a match is a directory and the unmatched literal pattern fails -e as well as -d."
+
+[[survivor]]
+target = "install"
+key = "link-map|test-flag|607f6eb21e|'-f' -> '-e'"
+reason = "unreachable-on-supported-input"
+note = "links.conf is a tracked regular file; a directory of that name is not a supported checkout."
+
+[[survivor]]
+target = "install"
+key = "link-map|quoting|e74c556f25|unquote variable"
+reason = "equivalent"
+note = "Group names are plain words and '*' is handled before this loop, so echoing the list unquoted yields the same words."
+
+[[survivor]]
+target = "install"
+key = "link-map|loop|cc7d3947c2|'break' -> 'continue'"
+reason = "equivalent"
+note = "After a match, _match stays true while the remaining known groups are compared."
+
+[[survivor]]
+target = "install"
+key = "link-map|quoting|cc7d3947c2|unquote variable"
+reason = "equivalent"
+note = "Known group names are plain words, so matching one as a pattern is the same as comparing strings."
+
+[[survivor]]
+target = "install"
+key = "link-map|compare|acc9b129a3|'-gt' -> '-ge'"
+reason = "equivalent"
+note = "An empty LINK_KEYS expands to no indexes, also under set -u in Bash 3.2, so entering the loop with zero keys does nothing."
+
+[[survivor]]
+target = "install"
+key = "link-map|loop|4f9cac8dbc|'break' -> 'continue'"
+reason = "equivalent"
+note = "A duplicate is never appended, so LINK_KEYS holds each key once and no second match exists after the first."
+
+[[survivor]]
+target = "install"
+key = "link-map|quoting|3d3ff66c8e|unquote variable"
+reason = "equivalent"
+note = "A line number is a single word of digits."
+
+[[survivor]]
+target = "install"
+key = "cleanup|quoting|577beaba5a|unquote variable#2"
+reason = "equivalent"
+note = "Profile names are file names under profiles/ without spaces or glob characters."

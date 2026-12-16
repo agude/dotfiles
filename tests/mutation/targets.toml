@@ -39,13 +39,19 @@ functions = [
     "_place_link",
     "link",
     "ensure_real_dir",
+    "_ensure_real_parent",
+    "_parent_is_link",
     "install_local_config",
     "install_managed_copy",
     "any_group_enabled",
     "expand_vars",
+    "write_state_file",
+    "trim",
+    "link_skills",
 ]
 ranges = [
     { name = "cleanup", start = "^# Diff: anything in the old manifest", end = "^# Phase 6: Summary" },
+    { name = "link-map", start = "^# Parse links.conf once", end = "^# --show: print profile state" },
 ]
 test = """
 {python} -m pytest -x -q -p no:cacheprovider tests/test_install_helpers.py \
