@@ -390,12 +390,6 @@ note = "The glob ends in a slash, so a match is a directory and the unmatched li
 
 [[survivor]]
 target = "install"
-key = "link-map|test-flag|607f6eb21e|'-f' -> '-e'"
-reason = "unreachable-on-supported-input"
-note = "links.conf is a tracked regular file; a directory of that name is not a supported checkout."
-
-[[survivor]]
-target = "install"
 key = "link-map|quoting|e74c556f25|unquote variable"
 reason = "equivalent"
 note = "Group names are plain words and '*' is handled before this loop, so echoing the list unquoted yields the same words."

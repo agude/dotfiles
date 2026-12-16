@@ -807,3 +807,18 @@ EOF
            "${FIXTURE_REPOSITORY}/llm/skills/new-skill" ]] || false
     done
 }
+
+@test "installer refuses to run without links.conf" {
+    run_installer --profile default
+    [[ "$status" -eq 0 ]] || false
+    [[ -s "${FIXTURE_REPOSITORY}/.link-manifest" ]] || false
+    rm "${FIXTURE_REPOSITORY}/links.conf"
+    before="$(install_state)"
+
+    run_installer
+
+    [[ "$status" -eq 1 ]] || false
+    [[ "$output" == *"links.conf not found"* ]] || false
+    [[ "$(install_state)" == "$before" ]] || false
+    [[ -L "${TEST_HOME}/.fixture-link" ]] || false
+}

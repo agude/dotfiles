@@ -543,69 +543,73 @@ LINK_TARGETS=()
 LINK_SOURCES=()
 LINK_LINES=()
 LINK_KEYS=()
-if [[ -f "$LINKS_FILE" ]]; then
-    _known_groups=$KNOWN_GROUPS
-    _link_errors=0
-    _lineno=0
-    while IFS= read -r _line || [[ -n "$_line" ]]; do
-        _lineno=$((_lineno + 1))
-        _trimmed="$(trim "$_line")"
-        [[ -z "$_trimmed" || "$_trimmed" == "#"* ]] && continue
-        _pipes="${_line//[^|]/}"
-        IFS='|' read -r _target _source _groups <<< "$_line"
-        _target="$(trim "$_target")"
-        _source="$(trim "$_source")"
-        _groups="$(trim "${_groups:-}")"
-        if [[ ${#_pipes} -ne 2 || -z "$_target" || -z "$_source" || -z "$_groups" ]]; then
-            echo "Error: links.conf:${_lineno}: expected 'target | source | groups'" >&2
-            _link_errors=1
-            continue
-        fi
-        if [[ "$_groups" != "*" ]]; then
-            _row_valid=true
-            for _g in $(echo "$_groups" | tr ',' ' '); do
-                _match=false
-                for _k in $_known_groups; do
-                    [[ "$_g" == "$_k" ]] && { _match=true; break; }
-                done
-                if ! $_match; then
-                    echo "Error: links.conf:${_lineno}: unknown group '${_g}' (known: ${_known_groups//$'\n'/, })" >&2
-                    _link_errors=1
-                    _row_valid=false
-                fi
-            done
-            $_row_valid || continue
-        fi
-        any_group_enabled "$_groups" || continue
-        _target="$(expand_vars "$_target")"
-        _source="$(expand_vars "$_source")"
-        if [[ -z "$_source" ]]; then
-            echo "Error: links.conf:${_lineno}: source expands to an empty path" >&2
-            _link_errors=1
-            continue
-        fi
-        _key="$(_normalize_path "$_target")"
-        _duplicate=false
-        if [[ ${#LINK_KEYS[@]} -gt 0 ]]; then
-            for _i in "${!LINK_KEYS[@]}"; do
-                if [[ "${LINK_KEYS[$_i]}" == "$_key" ]]; then
-                    echo "Error: links.conf:${_lineno}: duplicate destination ${_target} (also line ${LINK_LINES[$_i]})" >&2
-                    _link_errors=1
-                    _duplicate=true
-                    break
-                fi
-            done
-        fi
-        $_duplicate && continue
-        LINK_TARGETS+=("$_target")
-        LINK_SOURCES+=("$_source")
-        LINK_LINES+=("$_lineno")
-        LINK_KEYS+=("$_key")
-    done < "$LINKS_FILE"
-    [[ $_link_errors -eq 0 ]] || exit 1
-    unset _line _trimmed _pipes _target _source _groups _g _k _match _row_valid \
-          _key _duplicate _i _lineno _known_groups _link_errors
+# A missing link map is an error, not an empty one: treating it as empty
+# would remove every previously managed link during cleanup.
+if [[ ! -f "$LINKS_FILE" ]]; then
+    echo "Error: links.conf not found: $LINKS_FILE" >&2
+    exit 1
 fi
+_known_groups=$KNOWN_GROUPS
+_link_errors=0
+_lineno=0
+while IFS= read -r _line || [[ -n "$_line" ]]; do
+    _lineno=$((_lineno + 1))
+    _trimmed="$(trim "$_line")"
+    [[ -z "$_trimmed" || "$_trimmed" == "#"* ]] && continue
+    _pipes="${_line//[^|]/}"
+    IFS='|' read -r _target _source _groups <<< "$_line"
+    _target="$(trim "$_target")"
+    _source="$(trim "$_source")"
+    _groups="$(trim "${_groups:-}")"
+    if [[ ${#_pipes} -ne 2 || -z "$_target" || -z "$_source" || -z "$_groups" ]]; then
+        echo "Error: links.conf:${_lineno}: expected 'target | source | groups'" >&2
+        _link_errors=1
+        continue
+    fi
+    if [[ "$_groups" != "*" ]]; then
+        _row_valid=true
+        for _g in $(echo "$_groups" | tr ',' ' '); do
+            _match=false
+            for _k in $_known_groups; do
+                [[ "$_g" == "$_k" ]] && { _match=true; break; }
+            done
+            if ! $_match; then
+                echo "Error: links.conf:${_lineno}: unknown group '${_g}' (known: ${_known_groups//$'\n'/, })" >&2
+                _link_errors=1
+                _row_valid=false
+            fi
+        done
+        $_row_valid || continue
+    fi
+    any_group_enabled "$_groups" || continue
+    _target="$(expand_vars "$_target")"
+    _source="$(expand_vars "$_source")"
+    if [[ -z "$_source" ]]; then
+        echo "Error: links.conf:${_lineno}: source expands to an empty path" >&2
+        _link_errors=1
+        continue
+    fi
+    _key="$(_normalize_path "$_target")"
+    _duplicate=false
+    if [[ ${#LINK_KEYS[@]} -gt 0 ]]; then
+        for _i in "${!LINK_KEYS[@]}"; do
+            if [[ "${LINK_KEYS[$_i]}" == "$_key" ]]; then
+                echo "Error: links.conf:${_lineno}: duplicate destination ${_target} (also line ${LINK_LINES[$_i]})" >&2
+                _link_errors=1
+                _duplicate=true
+                break
+            fi
+        done
+    fi
+    $_duplicate && continue
+    LINK_TARGETS+=("$_target")
+    LINK_SOURCES+=("$_source")
+    LINK_LINES+=("$_lineno")
+    LINK_KEYS+=("$_key")
+done < "$LINKS_FILE"
+[[ $_link_errors -eq 0 ]] || exit 1
+unset _line _trimmed _pipes _target _source _groups _g _k _match _row_valid \
+      _key _duplicate _i _lineno _known_groups _link_errors
 
 # --show: print profile state and exit.
 if $SHOW_ONLY; then
