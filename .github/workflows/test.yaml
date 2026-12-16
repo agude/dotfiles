@@ -69,7 +69,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           timeout 10m sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
-          sudo apt-get install -y just neovim zsh
+          sudo apt-get install -y bats just neovim zsh
       - name: Install dependencies on macOS
         if: runner.os == 'macOS'
         run: brew install bats-core just neovim tree
