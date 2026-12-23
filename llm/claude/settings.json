@@ -132,7 +132,11 @@
       "Bash(kb questions *)",
       "Bash(kb evidence *)",
       "Bash(kb observe *)",
-      "Bash(kb gap *)"
+      "Bash(kb gap *)",
+      "Bash(kb facts list *)",
+      "Bash(kb facts search *)",
+      "Bash(kb facts read *)",
+      "Bash(kb facts settle *)"
     ],
     "deny": [],
     "ask": [],
