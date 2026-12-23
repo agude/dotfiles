@@ -178,10 +178,14 @@
     },
     "claude-opus-4-7": {
       "autoCompactWindow": 1000000
+    },
+    "claude-opus-5-6": {
+      "autoCompactWindow": 1000000
     }
   },
   "autoMemoryEnabled": false,
   "skipDangerousModePermissionPrompt": true,
+  "theme": "auto",
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,
   "autoMode": {
@@ -212,6 +216,5 @@
       "**Org-specific CLIs**: None configured — `jd` and related Johnny.Decimal wrapper scripts (`jd-inbox`, `jd-move`) are personal tooling frequently used outside Claude per shell history, not an org CLI",
       "routine under /home/agude/Documents/ prefix: filing, searching, and reading/moving Johnny.Decimal-managed documents and JDex notes per the loaded skill's operating boundaries"
     ]
-  },
-  "theme": "auto"
+  }
 }
