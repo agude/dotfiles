@@ -126,7 +126,7 @@ All LLM configs live under `llm/`:
 #### Shared Agent Context
 - `llm/AGENTS.md` — shared instructions (commit style, tone) for all LLM agents
 - Symlinked to `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`,
-  and `~/.pi/agent/AGENTS.md`
+  `~/.gemini/AGENTS.md` (Antigravity), and `~/.pi/agent/AGENTS.md`
 
 #### Claude Code
 - `llm/claude/settings.json` — user-level settings synced across machines
