@@ -151,6 +151,14 @@ to coexist. Runtime files stay in `~/.claude/` untracked.
 - `~/.codex/config.toml` is **not** symlinked — Codex owns it for machine-local
   global settings. The `codex` alias injects `--profile agude`.
 
+#### Antigravity
+- `llm/antigravity/rules/kb.md` — tells Antigravity to run `kb` outside its
+  terminal sandbox, which hides `~/.config` and blocks writes to `~/Knowledge`.
+  Symlinked to `~/.gemini/config/rules/kb.md`. Antigravity discards a file in
+  `rules/` that lacks `trigger` frontmatter.
+- `~/.gemini/config/config.json` is **not** symlinked — the app owns it and
+  stores permission grants there. Change them in Settings > Permissions.
+
 #### Johnny.Decimal
 - `llm/johnnydecimal/config.json` — portable configuration template
 - `${XDG_CONFIG_HOME}/johnnydecimal/config.json` — mutable local configuration,
