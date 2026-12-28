@@ -1,0 +1,59 @@
+{
+  "providerModelPreferences": {
+    "claudeAgent": {
+      "hiddenModels": [
+        "claude-sonnet-5-6",
+        "claude-sonnet-5-5",
+        "claude-fable-5-1",
+        "claude-fable-5",
+        "claude-opus-5",
+        "claude-opus-4-8",
+        "claude-opus-4-7",
+        "claude-opus-4-6",
+        "claude-opus-4-5",
+        "claude-sonnet-5",
+        "claude-sonnet-4-6",
+        "claude-haiku-4-5",
+        "claude-fable-5-2"
+      ],
+      "modelOrder": []
+    },
+    "antigravity": {
+      "hiddenModels": [
+        "gemini-4-carbon",
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
+        "gemini-4-hydrogen",
+        "gemini-pro-orchestrator"
+      ],
+      "modelOrder": []
+    },
+    "codex": {
+      "hiddenModels": [
+        "gpt-5.6-luna"
+      ],
+      "modelOrder": []
+    }
+  },
+  "projectSettingsFolded": true,
+  "providerDisplayNamesMigrated": true,
+  "compactIdleThreads": true,
+  "idleCompaction": "beforeCacheExpires",
+  "providerInstances": {
+    "codex": {
+      "driver": "codex",
+      "enabled": true,
+      "usageAccess": "allowed"
+    },
+    "antigravity": {
+      "driver": "antigravity",
+      "displayName": "Antigravity",
+      "enabled": true,
+      "usageAccess": "allowed"
+    },
+    "claudeAgent": {
+      "driver": "claudeAgent",
+      "usageAccess": "allowed"
+    }
+  }
+}

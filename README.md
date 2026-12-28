@@ -32,12 +32,16 @@ are separate, explicit bootstraps:
 ```bash
 just bootstrap              # install dotfiles and synchronize Vim plugins
 just bootstrap-pi           # install pinned Pi packages
+just bootstrap-t3           # add the listed T3 Code projects
 ```
 
 `just bootstrap-pi` installs the sources pinned in `llm/pi/packages.conf` into
 Pi's local package directory and updates Pi's mutable settings. It currently
 installs `pi-web-access`, which adds web search and page-content tools. Pi
 uses the existing Codex login when available; no API key is stored here.
+
+`just bootstrap-t3` adds the folders in `llm/t3/projects.conf` to T3 Code on
+this machine. It skips folders that are missing or already projects.
 
 ## macOS
 

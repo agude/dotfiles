@@ -25,6 +25,10 @@ bootstrap *ARGS:
 bootstrap-pi:
     ./bin/bootstrap-pi-packages.sh
 
+# Add the T3 Code projects listed in llm/t3/projects.conf.
+bootstrap-t3:
+    ./bin/bootstrap-t3-projects.sh
+
 # Copy the Johnny.Decimal skill to Documents (flags: --dry-run, --documents PATH).
 # Set XDG_DOCUMENTS_DIR for a path with spaces; just 1.21 cannot quote ARGS.
 publish-jd *ARGS:

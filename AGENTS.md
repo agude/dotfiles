@@ -156,6 +156,9 @@ to coexist. Runtime files stay in `~/.claude/` untracked.
   terminal sandbox, which hides `~/.config` and blocks writes to `~/Knowledge`.
   Symlinked to `~/.gemini/config/rules/kb.md`. Antigravity discards a file in
   `rules/` that lacks `trigger` frontmatter.
+- `llm/antigravity/skills.json` — points Antigravity at `~/.agents/skills`.
+  Symlinked to `~/.gemini/config/skills.json`. T3 Code runs Antigravity in a
+  private profile that finds the shared skills only through this file.
 - `~/.gemini/config/config.json` is **not** symlinked — the app owns it and
   stores permission grants there. Change them in Settings > Permissions.
 
@@ -202,6 +205,21 @@ to coexist. Runtime files stay in `~/.claude/` untracked.
 - `pi-web-access` is installed by `just bootstrap-pi` and supplies `web_search`
   and `fetch_content`. It reuses Pi's `openai-codex` login when available;
   package state and optional provider credentials stay under `~/.pi/agent/`.
+
+#### T3 Code
+- `llm/t3/settings.json` — server settings (models, providers, permissions),
+  symlinked to `~/.t3/userdata/settings.json`
+- T3 Code writes through the symlink, so changes made in the app appear in
+  `git diff`. This repository is public: review the diff before committing,
+  and add API keys through the app's secret fields, never in this file.
+- Do not set `environmentName` here. It names one machine, and every machine
+  that links this file would take the same name.
+- `llm/t3/projects.conf` — folders that `just bootstrap-t3` adds as projects.
+  T3 Code stores projects in its database, separately on each machine, so
+  they cannot go in `settings.json`. Rerunning is safe; deleting a line does
+  not remove the project.
+- Config dir is `~/.t3` — no XDG support. `T3CODE_HOME` moves the database,
+  secrets, caches, and worktrees along with the config, so leave it unset.
 
 #### Agent Skills
 - `llm/skills/` — shared [Agent Skills](https://agentskills.io) symlinked to
