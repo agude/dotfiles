@@ -37,12 +37,24 @@
   },
   "projectSettingsFolded": true,
   "providerDisplayNamesMigrated": true,
+  "githubStarPromptDismissed": true,
   "compactIdleThreads": true,
   "idleCompaction": "beforeCacheExpires",
+  "promptSuggestionsEnabled": false,
+  "textGenerationModelSelection": {
+    "instanceId": "antigravity",
+    "model": "gemini-helium",
+    "options": [
+      {
+        "id": "thought_level",
+        "value": "low"
+      }
+    ]
+  },
   "providerInstances": {
     "codex": {
       "driver": "codex",
-      "enabled": true,
+      "enabled": false,
       "usageAccess": "allowed"
     },
     "antigravity": {

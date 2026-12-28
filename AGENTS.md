@@ -218,6 +218,8 @@ to coexist. Runtime files stay in `~/.claude/` untracked.
   T3 Code stores projects in its database, separately on each machine, so
   they cannot go in `settings.json`. Rerunning is safe; deleting a line does
   not remove the project.
+- `shared/sharedrc.d/205.t3code.sh` — turns telemetry off. The app reads the
+  variable from a login shell at startup, so restart it after a change.
 - Config dir is `~/.t3` — no XDG support. `T3CODE_HOME` moves the database,
   secrets, caches, and worktrees along with the config, so leave it unset.
 
