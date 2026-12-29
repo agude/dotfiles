@@ -65,7 +65,10 @@
     },
     "claudeAgent": {
       "driver": "claudeAgent",
-      "usageAccess": "allowed"
+      "usageAccess": "allowed",
+      "config": {
+        "launchArgs": "--system-prompt \"\""
+      }
     }
   }
 }
